@@ -480,6 +480,57 @@ async def try_binance_api():
 
 async def process_market_data():
     """Process market data and broadcast updates"""
+    # Process market data and broadcast updates
+    symbols = ['BTCUSDT', 'ETHUSDT']
+    
+    for symbol in symbols:
+        try:
+            if len(market_data[symbol]) > 50:
+                analysis = detect_strong_trend(list(market_data[symbol]))
+                latest_candle = market_data[symbol][-1]
+                
+                # Create market analysis
+                market_analysis = MarketAnalysis(
+                    symbol=symbol,
+                    current_price=latest_candle['close'],
+                    trend_signal=analysis['signal'] if analysis else None,
+                    confidence=analysis['confidence'] if analysis else 0,
+                    rsi=analysis['rsi'] if analysis else 50,
+                    macd=analysis['macd'] if analysis else 0,
+                    ema_12=analysis['ema_12'] if analysis else latest_candle['close'],
+                    ema_26=analysis['ema_26'] if analysis else latest_candle['close'],
+                    volume_analysis=analysis['volume_analysis'] if analysis else 'NORMAL',
+                    timestamp=get_sp_time()
+                )
+                
+                # Broadcast to connected clients
+                await manager.broadcast({
+                    'type': 'market_update',
+                    'data': market_analysis.dict()
+                })
+                
+                # Store strong signals in database
+                if analysis and analysis['confidence'] >= 70 and analysis['signal']:
+                    signal = TrendSignal(
+                        symbol=symbol,
+                        timestamp=get_sp_time(),
+                        signal_type=analysis['signal'],
+                        confidence=analysis['confidence'],
+                        price=latest_candle['close'],
+                        indicators=analysis
+                    )
+                    await db.trend_signals.insert_one(signal.dict())
+                    
+                    # Broadcast strong signal
+                    await manager.broadcast({
+                        'type': 'strong_signal',
+                        'data': signal.dict()
+                    })
+                    
+                    logger.info(f"🚨 STRONG SIGNAL: {symbol} - {analysis['signal']} - {analysis['confidence']:.1f}%")
+                    
+        except Exception as e:
+            logger.error(f"Error processing data for {symbol}: {e}")
     symbols = ['BTCUSDT', 'ETHUSDT']
     
     # Try Binance API first

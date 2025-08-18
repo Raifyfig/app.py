@@ -111,13 +111,39 @@ function App() {
     }
   };
 
-  const fetchRecentSignals = async () => {
+  const fetchSignalsWithTracking = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/signals`);
+      const response = await fetch(`${BACKEND_URL}/api/signals-with-tracking`);
       const data = await response.json();
-      setSignals(data);
+      setSignalsWithTracking(data);
     } catch (error) {
-      console.error('Failed to fetch signals:', error);
+      console.error('Failed to fetch signals with tracking:', error);
+    }
+  };
+
+  const fetchTradingStats = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/trading-stats`);
+      const data = await response.json();
+      setTradingStats(data);
+    } catch (error) {
+      console.error('Failed to fetch trading stats:', error);
+    }
+  };
+
+  const trackSignal = async (signalId, result) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/signals/${signalId}/track?result=${result}`, {
+        method: 'POST'
+      });
+      
+      if (response.ok) {
+        // Refresh data
+        await fetchSignalsWithTracking();
+        await fetchTradingStats();
+      }
+    } catch (error) {
+      console.error('Failed to track signal:', error);
     }
   };
 

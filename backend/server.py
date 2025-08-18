@@ -343,7 +343,7 @@ async def generate_simulated_data():
                     ema_12=analysis['ema_12'] if analysis else latest_candle['close'],
                     ema_26=analysis['ema_26'] if analysis else latest_candle['close'],
                     volume_analysis=analysis['volume_analysis'] if analysis else 'NORMAL',
-                    timestamp=datetime.now(timezone.utc)
+                    timestamp=get_sp_time()
                 )
                 
                 # Broadcast to connected clients

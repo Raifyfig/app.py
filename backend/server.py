@@ -584,6 +584,77 @@ async def clear_signals():
     result = await db.trend_signals.delete_many({})
     return {"message": f"Cleared {result.deleted_count} signals"}
 
+@api_router.post("/signals/{signal_id}/track")
+async def track_signal_result(signal_id: str, result: str):
+    """Track signal result as WIN or LOSS"""
+    if result not in ['WIN', 'LOSS']:
+        return {"error": "Result must be WIN or LOSS"}
+    
+    # Check if signal exists
+    signal = await db.trend_signals.find_one({"id": signal_id})
+    if not signal:
+        return {"error": "Signal not found"}
+    
+    # Create or update tracking
+    tracking = SignalTracking(
+        signal_id=signal_id,
+        result=result,
+        timestamp=get_sp_time()
+    )
+    
+    # Remove existing tracking for this signal if exists
+    await db.signal_tracking.delete_many({"signal_id": signal_id})
+    
+    # Insert new tracking
+    await db.signal_tracking.insert_one(tracking.dict())
+    
+    return {"message": f"Tracked signal {signal_id} as {result}"}
+
+@api_router.get("/trading-stats", response_model=TradingStats)
+async def get_trading_stats():
+    """Get trading statistics"""
+    # Get all signals
+    total_signals = await db.trend_signals.count_documents({})
+    
+    # Get tracking results
+    wins = await db.signal_tracking.count_documents({"result": "WIN"})
+    losses = await db.signal_tracking.count_documents({"result": "LOSS"})
+    
+    # Calculate pending (signals without tracking)
+    tracked_signals = await db.signal_tracking.count_documents({})
+    pending = max(0, total_signals - tracked_signals)
+    
+    # Calculate win rate
+    total_tracked = wins + losses
+    win_rate = (wins / total_tracked * 100) if total_tracked > 0 else 0
+    
+    return TradingStats(
+        total_signals=total_signals,
+        wins=wins,
+        losses=losses,
+        pending=pending,
+        win_rate=win_rate
+    )
+
+@api_router.get("/signals-with-tracking")
+async def get_signals_with_tracking():
+    """Get signals with their tracking status"""
+    # Get all signals
+    signals = await db.trend_signals.find().sort("timestamp", -1).limit(50).to_list(50)
+    
+    # Get tracking for each signal
+    result = []
+    for signal in signals:
+        tracking = await db.signal_tracking.find_one({"signal_id": signal["id"]})
+        
+        signal_data = TrendSignal(**signal)
+        result.append({
+            "signal": signal_data.dict(),
+            "tracking": tracking["result"] if tracking else "PENDING"
+        })
+    
+    return result
+
 @api_router.get("/signals", response_model=List[TrendSignal])
 async def get_recent_signals():
     """Get recent strong trend signals"""

@@ -619,7 +619,7 @@ async def process_market_data():
     for symbol in symbols:
         try:
             if len(market_data[symbol]) > 50:
-                analysis = detect_strong_trend(list(market_data[symbol]))
+                analysis = calculate_ema_9_21_strategy(list(market_data[symbol]))
                 latest_candle = market_data[symbol][-1]
                 
                 # Create market analysis

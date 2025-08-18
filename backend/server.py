@@ -418,9 +418,68 @@ async def generate_simulated_data():
         except Exception as e:
             logger.error(f"Error generating simulated data for {symbol}: {e}")
 
-# Binance API handler with fallback to simulation
+# Binance API handler with multiple fallbacks
 async def fetch_binance_data():
-    """Fetch data from Binance REST API with fallback to simulation"""
+    """Fetch data from Binance REST API with multiple fallbacks"""
+    
+    # Try 1: Binance API
+    binance_success = await try_binance_api()
+    if binance_success:
+        logger.info("Using real Binance data")
+        await process_market_data()
+        return
+    
+    # Try 2: CryptoCompare API (REAL DATA)
+    crypto_compare_success = await fetch_alternative_crypto_data()
+    if crypto_compare_success:
+        logger.info("Using real CryptoCompare data")
+        await process_market_data()
+        return
+    
+    # Try 3: Simulated data (last resort)
+    logger.info("All real APIs failed, using simulated data for demonstration")
+    await generate_simulated_data()
+
+async def try_binance_api():
+    """Try to fetch from Binance API"""
+    symbols = ['BTCUSDT', 'ETHUSDT']
+    success_count = 0
+    
+    for symbol in symbols:
+        try:
+            url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1m&limit=100"
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url) as response:
+                    if response.status == 200:
+                        klines = await response.json()
+                        
+                        # Process klines data
+                        for kline in klines:
+                            candle = {
+                                'timestamp': kline[0],
+                                'open': float(kline[1]),
+                                'high': float(kline[2]),
+                                'low': float(kline[3]),
+                                'close': float(kline[4]),
+                                'volume': float(kline[5])
+                            }
+                            
+                            # Add to market data (avoid duplicates)
+                            existing_timestamps = {c['timestamp'] for c in market_data[symbol]}
+                            if candle['timestamp'] not in existing_timestamps:
+                                market_data[symbol].append(candle)
+                        
+                        success_count += 1
+                        logger.info(f"Fetched {len(klines)} candles for {symbol} from Binance")
+                        
+        except Exception as e:
+            logger.warning(f"Binance API failed for {symbol}: {e}")
+    
+    return success_count > 0
+
+async def process_market_data():
+    """Process market data and broadcast updates"""
     symbols = ['BTCUSDT', 'ETHUSDT']
     
     # Try Binance API first

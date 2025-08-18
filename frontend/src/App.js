@@ -21,11 +21,16 @@ function App() {
   useEffect(() => {
     connectWebSocket();
     fetchRecentSignals();
+    fetchMarketData(); // Fetch initial data
+    
+    // Fetch market data every 30 seconds
+    const interval = setInterval(fetchMarketData, 30000);
     
     return () => {
       if (wsRef.current) {
         wsRef.current.close();
       }
+      clearInterval(interval);
     };
   }, []);
 

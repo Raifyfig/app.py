@@ -6,7 +6,6 @@ import os
 import logging
 import json
 import asyncio
-import websockets
 import numpy as np
 from pathlib import Path
 from pydantic import BaseModel, Field

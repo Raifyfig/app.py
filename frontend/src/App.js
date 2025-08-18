@@ -252,19 +252,18 @@ function App() {
       </header>
 
       <div className="container mx-auto px-6 py-8">
-        {/* Market Overview with TradingView Charts */}
+        {/* Market Overview - Clean Layout */}
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           {['BTCUSDT', 'ETHUSDT'].map(symbol => {
             const data = marketData[symbol];
-            const tradingViewSymbol = symbol === 'BTCUSDT' ? 'BINANCE:BTCUSDT' : 'BINANCE:ETHUSDT';
             
             return (
               <Card key={symbol} className="bg-black/40 backdrop-blur-lg border-white/10 text-white">
                 <CardHeader className="pb-4">
-                  <CardTitle className="flex items-center justify-between">
+                <CardTitle className="flex items-center justify-between">
                     <span className="text-xl font-bold">{symbol.replace('USDT', '/USDT')}</span>
                     {data?.trend_signal && (
-                      <Badge className={`${getSignalColor(data.trend_signal)} text-white`}>
+                      <Badge className={`${getSignalColor(data.trend_signal)} text-white animate-pulse`}>
                         {getSignalIcon(data.trend_signal)}
                         <span className="ml-1">{data.trend_signal}</span>
                       </Badge>
@@ -272,50 +271,39 @@ function App() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {/* TradingView Chart */}
-                  <div className="mb-4">
-                    <div 
-                      className="tradingview-widget-container bg-black/20 rounded-lg overflow-hidden"
-                      style={{ height: '300px' }}
-                    >
-                      <div 
-                        className="tradingview-widget"
-                        dangerouslySetInnerHTML={{
-                          __html: `
-                            <div class="tradingview-widget-container__widget"></div>
-                            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
-                            {
-                              "autosize": true,
-                              "symbol": "${tradingViewSymbol}",
-                              "interval": "1",
-                              "timezone": "America/Sao_Paulo",
-                              "theme": "dark",
-                              "style": "1",
-                              "locale": "pt_BR",
-                              "enable_publishing": false,
-                              "hide_top_toolbar": true,
-                              "hide_legend": true,
-                              "save_image": false,
-                              "container_id": "tradingview_${symbol.toLowerCase()}"
-                            }
-                            </script>
-                          `
-                        }}
-                      />
-                    </div>
-                  </div>
-                  
                   {data ? (
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-300">Preço Atual (Dados Reais)</span>
-                        <span className="text-2xl font-bold text-green-400">
+                      {/* Price Display */}
+                      <div className="text-center p-4 bg-gradient-to-r from-green-900/20 to-blue-900/20 rounded-lg">
+                        <div className="text-sm text-gray-400 mb-1">Preço Atual (Dados Reais)</div>
+                        <div className="text-3xl font-bold text-green-400">
                           {formatPrice(data.current_price)}
-                        </span>
+                        </div>
                       </div>
                       
-                      <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div className="bg-white/5 p-3 rounded-lg">
+                      {/* Strategy Indicators - EMA 9/21 Focus */}
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div className="bg-white/5 p-3 rounded-lg border-l-4 border-blue-500">
+                          <span className="text-gray-400 block">EMA 9</span>
+                          <div className="font-mono text-lg text-blue-400">
+                            {formatPrice(data.ema_9)}
+                          </div>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-lg border-l-4 border-purple-500">
+                          <span className="text-gray-400 block">EMA 21</span>
+                          <div className="font-mono text-lg text-purple-400">
+                            {formatPrice(data.ema_21)}
+                          </div>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-lg border-l-4 border-yellow-500">
+                          <span className="text-gray-400 block">MACD</span>
+                          <div className={`font-mono text-lg ${
+                            data.macd > 0 ? 'text-green-400' : 'text-red-400'
+                          }`}>
+                            {data.macd.toFixed(4)}
+                          </div>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-lg border-l-4 border-orange-500">
                           <span className="text-gray-400 block">RSI</span>
                           <div className={`font-mono text-lg ${
                             data.rsi > 70 ? 'text-red-400' : 
@@ -324,54 +312,60 @@ function App() {
                             {data.rsi.toFixed(1)}
                           </div>
                         </div>
-                        <div className="bg-white/5 p-3 rounded-lg">
-                          <span className="text-gray-400 block">MACD</span>
-                          <div className={`font-mono text-lg ${
-                            data.macd > 0 ? 'text-green-400' : 'text-red-400'
-                          }`}>
-                            {data.macd.toFixed(4)}
-                          </div>
+                      </div>
+
+                      {/* Strategy Status */}
+                      <div className="p-3 bg-white/10 rounded-lg border border-white/20">
+                        <div className="text-sm text-gray-300 mb-2">
+                          <strong>📊 Estratégia EMA 9/21 + MACD</strong>
                         </div>
-                        <div className="bg-white/5 p-3 rounded-lg">
-                          <span className="text-gray-400 block">EMA 12</span>
-                          <div className="font-mono text-purple-300">
-                            {formatPrice(data.ema_12)}
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div className="flex justify-between">
+                            <span>EMA Trend:</span>
+                            <span className={`font-bold ${
+                              data.ema_9 > data.ema_21 ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                              {data.ema_9 > data.ema_21 ? '↗ BULL' : '↘ BEAR'}
+                            </span>
                           </div>
-                        </div>
-                        <div className="bg-white/5 p-3 rounded-lg">
-                          <span className="text-gray-400 block">Volume</span>
-                          <div className={`font-mono ${
-                            data.volume_analysis === 'HIGH' ? 'text-orange-400' : 
-                            data.volume_analysis === 'LOW' ? 'text-blue-400' : 'text-gray-300'
-                          }`}>
-                            {data.volume_analysis}
+                          <div className="flex justify-between">
+                            <span>Volume:</span>
+                            <span className={`font-bold ${
+                              data.volume_analysis === 'HIGH' ? 'text-orange-400' : 
+                              data.volume_analysis === 'LOW' ? 'text-blue-400' : 'text-gray-300'
+                            }`}>
+                              {data.volume_analysis}
+                            </span>
                           </div>
                         </div>
                       </div>
                       
-                      {data.trend_signal && (
-                        <div className="mt-4 p-3 bg-gradient-to-r from-green-900/20 to-red-900/20 rounded-lg border border-white/20">
+                      {/* Signal or Analysis Status */}
+                      {data.trend_signal ? (
+                        <div className="p-4 bg-gradient-to-r from-green-900/30 to-red-900/30 rounded-lg border-2 border-white/30">
                           <div className="flex justify-between items-center mb-2">
-                            <span className="text-gray-300">🤖 Análise IA</span>
-                            <span className={`font-bold ${getConfidenceColor(data.confidence)}`}>
-                              {data.confidence.toFixed(1)}% confiança
+                            <span className="text-white font-bold">🚨 SINAL DETECTADO</span>
+                            <span className={`font-bold text-xl ${getConfidenceColor(data.confidence)}`}>
+                              {data.confidence.toFixed(1)}%
                             </span>
                           </div>
-                          <div className="text-sm text-gray-300">
-                            <strong>{data.trend_signal === 'STRONG_BUY' ? '🚀 COMPRA FORTE' : '📉 VENDA FORTE'}</strong>
-                          </div>
-                          <div className="text-xs text-gray-400 mt-1">
-                            Última análise: {formatTime(data.timestamp)}
+                          <div className="text-center">
+                            <div className={`text-xl font-bold ${
+                              data.trend_signal === 'STRONG_BUY' ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                              {data.trend_signal === 'STRONG_BUY' ? '📈 COMPRA FORTE' : '📉 VENDA FORTE'}
+                            </div>
+                            <div className="text-xs text-gray-400 mt-1">
+                              Última análise: {formatTime(data.timestamp)}
+                            </div>
                           </div>
                         </div>
-                      )}
-                      
-                      {!data.trend_signal && (
-                        <div className="mt-4 p-3 bg-white/5 rounded-lg border border-white/10">
+                      ) : (
+                        <div className="p-3 bg-white/5 rounded-lg border border-white/10">
                           <div className="text-center text-gray-400">
-                            <span className="text-sm">🔍 Analisando tendências...</span>
+                            <span className="text-sm">🔍 Aguardando condições ideais...</span>
                             <div className="text-xs mt-1">
-                              RSI: {data.rsi.toFixed(1)} | MACD: {data.macd.toFixed(3)}
+                              EMA 9/21 • MACD • Candles Fortes
                             </div>
                           </div>
                         </div>

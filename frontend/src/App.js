@@ -208,10 +208,12 @@ function App() {
       </header>
 
       <div className="container mx-auto px-6 py-8">
-        {/* Market Overview */}
+        {/* Market Overview with TradingView Charts */}
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           {['BTCUSDT', 'ETHUSDT'].map(symbol => {
             const data = marketData[symbol];
+            const tradingViewSymbol = symbol === 'BTCUSDT' ? 'BINANCE:BTCUSDT' : 'BINANCE:ETHUSDT';
+            
             return (
               <Card key={symbol} className="bg-black/40 backdrop-blur-lg border-white/10 text-white">
                 <CardHeader className="pb-4">
@@ -226,10 +228,43 @@ function App() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
+                  {/* TradingView Chart */}
+                  <div className="mb-4">
+                    <div 
+                      className="tradingview-widget-container bg-black/20 rounded-lg overflow-hidden"
+                      style={{ height: '300px' }}
+                    >
+                      <div 
+                        className="tradingview-widget"
+                        dangerouslySetInnerHTML={{
+                          __html: `
+                            <div class="tradingview-widget-container__widget"></div>
+                            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+                            {
+                              "autosize": true,
+                              "symbol": "${tradingViewSymbol}",
+                              "interval": "1",
+                              "timezone": "America/Sao_Paulo",
+                              "theme": "dark",
+                              "style": "1",
+                              "locale": "pt_BR",
+                              "enable_publishing": false,
+                              "hide_top_toolbar": true,
+                              "hide_legend": true,
+                              "save_image": false,
+                              "container_id": "tradingview_${symbol.toLowerCase()}"
+                            }
+                            </script>
+                          `
+                        }}
+                      />
+                    </div>
+                  </div>
+                  
                   {data ? (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-gray-300">Preço Atual</span>
+                        <span className="text-gray-300">Preço Atual (Dados Reais)</span>
                         <span className="text-2xl font-bold text-green-400">
                           {formatPrice(data.current_price)}
                         </span>
@@ -271,15 +306,18 @@ function App() {
                       </div>
                       
                       {data.trend_signal && (
-                        <div className="mt-4 p-3 bg-white/10 rounded-lg border border-white/20">
+                        <div className="mt-4 p-3 bg-gradient-to-r from-green-900/20 to-red-900/20 rounded-lg border border-white/20">
                           <div className="flex justify-between items-center mb-2">
-                            <span className="text-gray-300">Status da Análise</span>
+                            <span className="text-gray-300">🤖 Análise IA</span>
                             <span className={`font-bold ${getConfidenceColor(data.confidence)}`}>
                               {data.confidence.toFixed(1)}% confiança
                             </span>
                           </div>
-                          <div className="text-sm text-gray-400">
-                            Última atualização: {formatTime(data.timestamp)}
+                          <div className="text-sm text-gray-300">
+                            <strong>{data.trend_signal === 'STRONG_BUY' ? '🚀 COMPRA FORTE' : '📉 VENDA FORTE'}</strong>
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            Última análise: {formatTime(data.timestamp)}
                           </div>
                         </div>
                       )}
@@ -287,7 +325,7 @@ function App() {
                       {!data.trend_signal && (
                         <div className="mt-4 p-3 bg-white/5 rounded-lg border border-white/10">
                           <div className="text-center text-gray-400">
-                            <span className="text-sm">Aguardando sinal forte...</span>
+                            <span className="text-sm">🔍 Analisando tendências...</span>
                             <div className="text-xs mt-1">
                               RSI: {data.rsi.toFixed(1)} | MACD: {data.macd.toFixed(3)}
                             </div>

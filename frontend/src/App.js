@@ -389,44 +389,108 @@ function App() {
           })}
         </div>
 
-        {/* Recent Signals */}
+        {/* Trading Statistics */}
+        {tradingStats && (
+          <Card className="bg-black/40 backdrop-blur-lg border-white/10 text-white mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <BarChart3 className="w-5 h-5 mr-2 text-green-400" />
+                Estatísticas de Performance
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div className="text-center p-3 bg-white/5 rounded-lg">
+                  <div className="text-2xl font-bold text-blue-400">{tradingStats.total_signals}</div>
+                  <div className="text-sm text-gray-400">Total de Sinais</div>
+                </div>
+                <div className="text-center p-3 bg-white/5 rounded-lg">
+                  <div className="text-2xl font-bold text-green-400">{tradingStats.wins}</div>
+                  <div className="text-sm text-gray-400">Wins</div>
+                </div>
+                <div className="text-center p-3 bg-white/5 rounded-lg">
+                  <div className="text-2xl font-bold text-red-400">{tradingStats.losses}</div>
+                  <div className="text-sm text-gray-400">Losses</div>
+                </div>
+                <div className="text-center p-3 bg-white/5 rounded-lg">
+                  <div className="text-2xl font-bold text-yellow-400">{tradingStats.pending}</div>
+                  <div className="text-sm text-gray-400">Pendentes</div>
+                </div>
+                <div className="text-center p-3 bg-gradient-to-r from-green-900/20 to-red-900/20 rounded-lg border border-white/20">
+                  <div className={`text-2xl font-bold ${tradingStats.win_rate >= 60 ? 'text-green-400' : tradingStats.win_rate >= 40 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    {tradingStats.win_rate.toFixed(1)}%
+                  </div>
+                  <div className="text-sm text-gray-400">Assertividade</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Signals with Tracking */}
         <Card className="bg-black/40 backdrop-blur-lg border-white/10 text-white">
           <CardHeader>
             <CardTitle className="flex items-center">
               <Zap className="w-5 h-5 mr-2 text-yellow-400" />
-              Sinais Recentes
+              Histórico de Sinais
               <Badge variant="outline" className="ml-2 border-purple-400/30 text-purple-300">
-                {signals.length}
+                {signalsWithTracking.length}
               </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {signals.length > 0 ? (
+            {signalsWithTracking.length > 0 ? (
               <div className="space-y-3 max-h-96 overflow-y-auto">
-                {signals.map((signal, index) => (
+                {signalsWithTracking.map((item, index) => (
                   <div 
-                    key={signal.id} 
+                    key={item.signal.id} 
                     className="flex items-center justify-between p-4 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
                   >
-                    <div className="flex items-center space-x-4">
-                      <Badge className={`${getSignalColor(signal.signal_type)} text-white`}>
-                        {getSignalIcon(signal.signal_type)}
+                    <div className="flex items-center space-x-4 flex-1">
+                      <Badge className={`${getSignalColor(item.signal.signal_type)} text-white`}>
+                        {getSignalIcon(item.signal.signal_type)}
                       </Badge>
-                      <div>
-                        <div className="font-bold text-white">{signal.symbol}</div>
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-bold text-white">{item.signal.symbol}</span>
+                          <span className="text-green-400 font-mono">
+                            {formatPrice(item.signal.price)}
+                          </span>
+                        </div>
                         <div className="text-sm text-gray-400">
-                          {formatTime(signal.timestamp)}
+                          {formatTime(item.signal.timestamp)} • {item.signal.confidence.toFixed(1)}% confiança
                         </div>
                       </div>
                     </div>
                     
-                    <div className="text-right">
-                      <div className="font-bold text-green-400">
-                        {formatPrice(signal.price)}
-                      </div>
-                      <div className={`text-sm ${getConfidenceColor(signal.confidence)}`}>
-                        {signal.confidence.toFixed(1)}% confiança
-                      </div>
+                    <div className="flex items-center space-x-2">
+                      {item.tracking === 'PENDING' ? (
+                        <div className="flex space-x-1">
+                          <button
+                            onClick={() => trackSignal(item.signal.id, 'WIN')}
+                            className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-xs rounded transition-colors"
+                          >
+                            WIN
+                          </button>
+                          <button
+                            onClick={() => trackSignal(item.signal.id, 'LOSS')}
+                            className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs rounded transition-colors"
+                          >
+                            LOSS
+                          </button>
+                        </div>
+                      ) : (
+                        <Badge 
+                          variant="outline" 
+                          className={`${
+                            item.tracking === 'WIN' 
+                              ? 'border-green-400 text-green-400' 
+                              : 'border-red-400 text-red-400'
+                          }`}
+                        >
+                          {item.tracking}
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 ))}

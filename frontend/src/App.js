@@ -235,31 +235,61 @@ function App() {
                         </span>
                       </div>
                       
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div className="bg-white/5 p-3 rounded-lg">
+                          <span className="text-gray-400 block">RSI</span>
+                          <div className={`font-mono text-lg ${
+                            data.rsi > 70 ? 'text-red-400' : 
+                            data.rsi < 30 ? 'text-green-400' : 'text-yellow-400'
+                          }`}>
+                            {data.rsi.toFixed(1)}
+                          </div>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-lg">
+                          <span className="text-gray-400 block">MACD</span>
+                          <div className={`font-mono text-lg ${
+                            data.macd > 0 ? 'text-green-400' : 'text-red-400'
+                          }`}>
+                            {data.macd.toFixed(4)}
+                          </div>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-lg">
+                          <span className="text-gray-400 block">EMA 12</span>
+                          <div className="font-mono text-purple-300">
+                            {formatPrice(data.ema_12)}
+                          </div>
+                        </div>
+                        <div className="bg-white/5 p-3 rounded-lg">
+                          <span className="text-gray-400 block">Volume</span>
+                          <div className={`font-mono ${
+                            data.volume_analysis === 'HIGH' ? 'text-orange-400' : 
+                            data.volume_analysis === 'LOW' ? 'text-blue-400' : 'text-gray-300'
+                          }`}>
+                            {data.volume_analysis}
+                          </div>
+                        </div>
+                      </div>
+                      
                       {data.trend_signal && (
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <span className="text-gray-300">Confiança</span>
+                        <div className="mt-4 p-3 bg-white/10 rounded-lg border border-white/20">
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-gray-300">Status da Análise</span>
                             <span className={`font-bold ${getConfidenceColor(data.confidence)}`}>
-                              {data.confidence.toFixed(1)}%
+                              {data.confidence.toFixed(1)}% confiança
                             </span>
                           </div>
-                          
-                          <div className="grid grid-cols-2 gap-4 text-sm">
-                            <div>
-                              <span className="text-gray-400">RSI</span>
-                              <div className="font-mono text-purple-300">{data.rsi.toFixed(1)}</div>
-                            </div>
-                            <div>
-                              <span className="text-gray-400">MACD</span>
-                              <div className="font-mono text-purple-300">{data.macd.toFixed(4)}</div>
-                            </div>
-                            <div>
-                              <span className="text-gray-400">EMA 12</span>
-                              <div className="font-mono text-purple-300">{formatPrice(data.ema_12)}</div>
-                            </div>
-                            <div>
-                              <span className="text-gray-400">Volume</span>
-                              <div className="font-mono text-purple-300">{data.volume_analysis}</div>
+                          <div className="text-sm text-gray-400">
+                            Última atualização: {formatTime(data.timestamp)}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {!data.trend_signal && (
+                        <div className="mt-4 p-3 bg-white/5 rounded-lg border border-white/10">
+                          <div className="text-center text-gray-400">
+                            <span className="text-sm">Aguardando sinal forte...</span>
+                            <div className="text-xs mt-1">
+                              RSI: {data.rsi.toFixed(1)} | MACD: {data.macd.toFixed(3)}
                             </div>
                           </div>
                         </div>

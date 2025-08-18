@@ -500,8 +500,9 @@ async def get_market_data(symbol: str):
         return {
             'symbol': symbol.upper(),
             'current_price': latest_candle['close'],
-            'analysis': analysis,
-            'candle_data': latest_candle
+            'analysis': analysis,  # This will always have data now
+            'candle_data': latest_candle,
+            'timestamp': get_sp_time().isoformat()
         }
     return {'error': 'No data available for this symbol'}
 

@@ -148,6 +148,126 @@ def analyze_volume(volumes, prices):
         return "LOW"
     return "NORMAL"
 
+def calculate_ema_9_21_strategy(candles):
+    """Calculate EMA 9/21 crossover strategy with MACD confirmation"""
+    if len(candles) < 50:
+        return None
+    
+    prices = [float(c['close']) for c in candles]
+    volumes = [float(c['volume']) for c in candles]
+    
+    # Calculate EMAs
+    ema_9 = calculate_ema(prices, 9)
+    ema_21 = calculate_ema(prices, 21)
+    
+    # Calculate MACD
+    macd_line, _ = calculate_macd(prices)
+    
+    # Calculate RSI for additional confirmation
+    rsi = calculate_rsi(prices)
+    
+    # Volume analysis
+    volume_trend = analyze_volume(volumes, prices)
+    
+    # Check for strong candles (significant price movement)
+    recent_candles = candles[-10:]  # Last 10 candles
+    strong_candles = 0
+    
+    for candle in recent_candles:
+        candle_size = abs(float(candle['close']) - float(candle['open']))
+        candle_range = float(candle['high']) - float(candle['low'])
+        
+        # Strong candle: body is at least 60% of the range
+        if candle_range > 0 and (candle_size / candle_range) >= 0.6:
+            strong_candles += 1
+    
+    # EMA Crossover Analysis
+    ema_9_prev = calculate_ema(prices[:-1], 9) if len(prices) > 9 else ema_9
+    ema_21_prev = calculate_ema(prices[:-1], 21) if len(prices) > 21 else ema_21
+    
+    # Check for EMA crossovers
+    bullish_ema_cross = False
+    bearish_ema_cross = False
+    
+    if ema_9_prev and ema_21_prev and ema_9 and ema_21:
+        # Bullish crossover: EMA 9 crosses above EMA 21
+        if ema_9_prev <= ema_21_prev and ema_9 > ema_21:
+            bullish_ema_cross = True
+        # Bearish crossover: EMA 9 crosses below EMA 21
+        elif ema_9_prev >= ema_21_prev and ema_9 < ema_21:
+            bearish_ema_cross = True
+    
+    # MACD Analysis (looking for recent crossovers in last 4 candles)
+    macd_bullish = False
+    macd_bearish = False
+    
+    # Check MACD trend in last few candles
+    if len(prices) >= 4:
+        macd_history = []
+        for i in range(4):
+            if len(prices[:-i]) >= 26:
+                macd_hist, _ = calculate_macd(prices[:-i])
+                macd_history.append(macd_hist)
+        
+        # Look for MACD crossover (simplified)
+        if macd_line > 0:
+            macd_bullish = True
+        elif macd_line < 0:
+            macd_bearish = True
+    
+    # Strategy Signal Generation
+    signal = None
+    confidence = 0
+    
+    # STRONG BUY CONDITIONS
+    buy_score = 0
+    if bullish_ema_cross:
+        buy_score += 30  # EMA crossover is primary signal
+    if macd_bullish and macd_line > -10:  # MACD supportive
+        buy_score += 25
+    if strong_candles >= 3:  # Strong candles in recent action
+        buy_score += 25
+    if volume_trend == "HIGH":  # High volume confirmation
+        buy_score += 15
+    if 30 <= rsi <= 60:  # RSI in good range for entry
+        buy_score += 10
+    
+    # STRONG SELL CONDITIONS
+    sell_score = 0
+    if bearish_ema_cross:
+        sell_score += 30  # EMA crossover is primary signal
+    if macd_bearish and macd_line < 10:  # MACD supportive
+        sell_score += 25
+    if strong_candles >= 3:  # Strong candles in recent action
+        sell_score += 25
+    if volume_trend == "HIGH":  # High volume confirmation
+        sell_score += 15
+    if 40 <= rsi <= 70:  # RSI in good range for exit
+        sell_score += 10
+    
+    # Generate signal only with high confidence
+    if buy_score >= 70:
+        signal = "STRONG_BUY"
+        confidence = min(buy_score, 95)
+    elif sell_score >= 70:
+        signal = "STRONG_SELL"
+        confidence = min(sell_score, 95)
+    
+    return {
+        'signal': signal,
+        'confidence': confidence,
+        'ema_9': ema_9,
+        'ema_21': ema_21,
+        'ema_crossover': 'BULLISH' if bullish_ema_cross else 'BEARISH' if bearish_ema_cross else 'NONE',
+        'macd': macd_line,
+        'macd_trend': 'BULLISH' if macd_bullish else 'BEARISH' if macd_bearish else 'NEUTRAL',
+        'rsi': rsi,
+        'volume_analysis': volume_trend,
+        'strong_candles': strong_candles,
+        'buy_score': buy_score,
+        'sell_score': sell_score
+    }
+
 def detect_strong_trend(candles):
     """Detect strong trends using multiple indicators"""
     if len(candles) < 50:

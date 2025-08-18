@@ -218,86 +218,99 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 
-# Binance WebSocket handler
-async def binance_websocket_handler():
-    """Handle Binance WebSocket connection"""
-    symbols = ['btcusdt@kline_1m', 'ethusdt@kline_1m']
-    stream_url = f"wss://stream.binance.com:9443/ws/{'/'.join(symbols)}"
+# Binance API handler
+async def fetch_binance_data():
+    """Fetch data from Binance REST API"""
+    symbols = ['BTCUSDT', 'ETHUSDT']
     
-    while True:
+    for symbol in symbols:
         try:
-            async with websockets.connect(stream_url) as websocket:
-                logger.info("Connected to Binance WebSocket")
-                async for message in websocket:
-                    try:
-                        data = json.loads(message)
+            # Get recent klines from Binance API
+            url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1m&limit=100"
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url) as response:
+                    if response.status == 200:
+                        klines = await response.json()
                         
-                        if 'stream' in data:
-                            stream = data['stream']
-                            kline_data = data['data']['k']
+                        # Process klines data
+                        for kline in klines:
+                            candle = {
+                                'timestamp': kline[0],
+                                'open': float(kline[1]),
+                                'high': float(kline[2]),
+                                'low': float(kline[3]),
+                                'close': float(kline[4]),
+                                'volume': float(kline[5])
+                            }
                             
-                            if kline_data['x']:  # Only process closed candles
-                                symbol = kline_data['s']
-                                
-                                candle = {
-                                    'timestamp': kline_data['t'],
-                                    'open': float(kline_data['o']),
-                                    'high': float(kline_data['h']),
-                                    'low': float(kline_data['l']),
-                                    'close': float(kline_data['c']),
-                                    'volume': float(kline_data['v'])
-                                }
-                                
-                                # Store candle data
+                            # Add to market data (avoid duplicates)
+                            existing_timestamps = {c['timestamp'] for c in market_data[symbol]}
+                            if candle['timestamp'] not in existing_timestamps:
                                 market_data[symbol].append(candle)
-                                
-                                # Analyze trend
-                                analysis = detect_strong_trend(list(market_data[symbol]))
-                                
-                                # Create market analysis
-                                market_analysis = MarketAnalysis(
+                        
+                        logger.info(f"Fetched {len(klines)} candles for {symbol}")
+                        
+                        # Analyze latest data
+                        if len(market_data[symbol]) > 50:
+                            analysis = detect_strong_trend(list(market_data[symbol]))
+                            latest_candle = market_data[symbol][-1]
+                            
+                            # Create market analysis
+                            market_analysis = MarketAnalysis(
+                                symbol=symbol,
+                                current_price=latest_candle['close'],
+                                trend_signal=analysis['signal'] if analysis else None,
+                                confidence=analysis['confidence'] if analysis else 0,
+                                rsi=analysis['rsi'] if analysis else 50,
+                                macd=analysis['macd'] if analysis else 0,
+                                ema_12=analysis['ema_12'] if analysis else latest_candle['close'],
+                                ema_26=analysis['ema_26'] if analysis else latest_candle['close'],
+                                volume_analysis=analysis['volume_analysis'] if analysis else 'NORMAL',
+                                timestamp=datetime.now(timezone.utc)
+                            )
+                            
+                            # Broadcast to connected clients
+                            await manager.broadcast({
+                                'type': 'market_update',
+                                'data': market_analysis.dict()
+                            })
+                            
+                            # Store strong signals in database
+                            if analysis and analysis['confidence'] >= 70:
+                                signal = TrendSignal(
                                     symbol=symbol,
-                                    current_price=candle['close'],
-                                    trend_signal=analysis['signal'] if analysis else None,
-                                    confidence=analysis['confidence'] if analysis else 0,
-                                    rsi=analysis['rsi'] if analysis else 50,
-                                    macd=analysis['macd'] if analysis else 0,
-                                    ema_12=analysis['ema_12'] if analysis else candle['close'],
-                                    ema_26=analysis['ema_26'] if analysis else candle['close'],
-                                    volume_analysis=analysis['volume_analysis'] if analysis else 'NORMAL',
-                                    timestamp=datetime.now(timezone.utc)
+                                    timestamp=datetime.now(timezone.utc),
+                                    signal_type=analysis['signal'],
+                                    confidence=analysis['confidence'],
+                                    price=latest_candle['close'],
+                                    indicators=analysis
                                 )
+                                await db.trend_signals.insert_one(signal.dict())
                                 
-                                # Broadcast to connected clients
+                                # Broadcast strong signal
                                 await manager.broadcast({
-                                    'type': 'market_update',
-                                    'data': market_analysis.dict()
+                                    'type': 'strong_signal',
+                                    'data': signal.dict()
                                 })
                                 
-                                # Store strong signals in database
-                                if analysis and analysis['confidence'] >= 70:
-                                    signal = TrendSignal(
-                                        symbol=symbol,
-                                        timestamp=datetime.now(timezone.utc),
-                                        signal_type=analysis['signal'],
-                                        confidence=analysis['confidence'],
-                                        price=candle['close'],
-                                        indicators=analysis
-                                    )
-                                    await db.trend_signals.insert_one(signal.dict())
-                                    
-                                    # Broadcast strong signal
-                                    await manager.broadcast({
-                                        'type': 'strong_signal',
-                                        'data': signal.dict()
-                                    })
-                                
-                    except Exception as e:
-                        logger.error(f"Error processing message: {e}")
+                                logger.info(f"Strong signal detected: {symbol} - {analysis['signal']} - {analysis['confidence']:.1f}%")
+                    else:
+                        logger.error(f"Failed to fetch data for {symbol}: {response.status}")
                         
         except Exception as e:
-            logger.error(f"WebSocket connection error: {e}")
-            await asyncio.sleep(5)  # Wait before reconnecting
+            logger.error(f"Error fetching data for {symbol}: {e}")
+
+# Periodic data fetcher
+async def periodic_data_fetcher():
+    """Periodically fetch data from Binance"""
+    while True:
+        try:
+            await fetch_binance_data()
+            await asyncio.sleep(30)  # Fetch every 30 seconds
+        except Exception as e:
+            logger.error(f"Error in periodic fetcher: {e}")
+            await asyncio.sleep(30)
 
 # API Routes
 @api_router.get("/")
@@ -354,8 +367,8 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("startup")
 async def startup_event():
-    """Start Binance WebSocket connection"""
-    asyncio.create_task(binance_websocket_handler())
+    """Start Binance data fetcher"""
+    asyncio.create_task(periodic_data_fetcher())
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

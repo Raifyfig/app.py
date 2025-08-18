@@ -506,6 +506,12 @@ async def get_market_data(symbol: str):
         }
     return {'error': 'No data available for this symbol'}
 
+@api_router.delete("/signals/clear")
+async def clear_signals():
+    """Clear all signals from database"""
+    result = await db.trend_signals.delete_many({})
+    return {"message": f"Cleared {result.deleted_count} signals"}
+
 @api_router.get("/signals", response_model=List[TrendSignal])
 async def get_recent_signals():
     """Get recent strong trend signals"""

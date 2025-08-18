@@ -480,7 +480,6 @@ async def try_binance_api():
 
 async def process_market_data():
     """Process market data and broadcast updates"""
-    # Process market data and broadcast updates
     symbols = ['BTCUSDT', 'ETHUSDT']
     
     for symbol in symbols:
@@ -531,7 +530,6 @@ async def process_market_data():
                     
         except Exception as e:
             logger.error(f"Error processing data for {symbol}: {e}")
-    symbols = ['BTCUSDT', 'ETHUSDT']
     
     # Try Binance API first
     binance_success = False

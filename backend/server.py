@@ -138,7 +138,7 @@ def analyze_volume(volumes, prices):
 def detect_strong_trend(candles):
     """Detect strong trends using multiple indicators"""
     if len(candles) < 50:
-        return None, 0
+        return None
     
     prices = [float(c['close']) for c in candles]
     volumes = [float(c['volume']) for c in candles]
@@ -153,53 +153,94 @@ def detect_strong_trend(candles):
     # Current price and price momentum
     current_price = prices[-1]
     price_change = (prices[-1] - prices[-10]) / prices[-10] * 100
+    short_momentum = (prices[-1] - prices[-5]) / prices[-5] * 100
     
     confidence = 0
     signal = None
     
-    # Strong Buy Conditions
+    # Enhanced Strong Buy Conditions
     buy_conditions = 0
-    if rsi < 35:  # Oversold but starting to recover
-        buy_conditions += 1
-    if macd_line > 0 and ema_12 > ema_26:  # Bullish momentum
-        buy_conditions += 2
-    if price_change > 2:  # Strong price momentum
-        buy_conditions += 2
-    if volume_trend == "HIGH":  # High volume confirmation
-        buy_conditions += 1
+    buy_score = 0
     
-    # Strong Sell Conditions
+    # RSI conditions
+    if 20 <= rsi <= 40:  # Oversold but recovering
+        buy_conditions += 1
+        buy_score += 15
+    elif 40 <= rsi <= 60:  # Neutral with upward momentum
+        if short_momentum > 0:
+            buy_conditions += 1
+            buy_score += 10
+    
+    # MACD conditions
+    if macd_line > 0 and ema_12 > ema_26:
+        buy_conditions += 1
+        buy_score += 20
+    
+    # Price momentum conditions
+    if price_change > 2:
+        buy_conditions += 1
+        buy_score += 15
+    if short_momentum > 1:
+        buy_conditions += 1
+        buy_score += 10
+    
+    # Volume conditions
+    if volume_trend == "HIGH":
+        buy_conditions += 1
+        buy_score += 15
+    
+    # Enhanced Strong Sell Conditions
     sell_conditions = 0
-    if rsi > 65:  # Overbought
+    sell_score = 0
+    
+    # RSI conditions
+    if 60 <= rsi <= 80:  # Overbought
         sell_conditions += 1
-    if macd_line < 0 and ema_12 < ema_26:  # Bearish momentum
-        sell_conditions += 2
-    if price_change < -2:  # Strong downward momentum
-        sell_conditions += 2
-    if volume_trend == "HIGH":  # High volume confirmation
+        sell_score += 15
+    elif rsi > 80:  # Very overbought
         sell_conditions += 1
-        
-    # Determine signal strength
-    if buy_conditions >= 4:
+        sell_score += 25
+    
+    # MACD conditions
+    if macd_line < 0 and ema_12 < ema_26:
+        sell_conditions += 1
+        sell_score += 20
+    
+    # Price momentum conditions
+    if price_change < -2:
+        sell_conditions += 1
+        sell_score += 15
+    if short_momentum < -1:
+        sell_conditions += 1
+        sell_score += 10
+    
+    # Volume conditions
+    if volume_trend == "HIGH":
+        sell_conditions += 1
+        sell_score += 15
+    
+    # Determine signal strength with enhanced scoring
+    if buy_conditions >= 3 and buy_score >= 50:
         signal = "STRONG_BUY"
-        confidence = min(buy_conditions / 6 * 100, 95)
-    elif sell_conditions >= 4:
+        confidence = min(buy_score, 95)
+    elif sell_conditions >= 3 and sell_score >= 50:
         signal = "STRONG_SELL"
-        confidence = min(sell_conditions / 6 * 100, 95)
+        confidence = min(sell_score, 95)
     
-    if signal and confidence >= 70:  # Only return high confidence signals
-        return {
-            'signal': signal,
-            'confidence': confidence,
-            'rsi': rsi,
-            'macd': macd_line,
-            'ema_12': ema_12,
-            'ema_26': ema_26,
-            'volume_analysis': volume_trend,
-            'price_change': price_change
-        }
-    
-    return None
+    # Always return analysis data, even if no strong signal
+    return {
+        'signal': signal,
+        'confidence': confidence,
+        'rsi': rsi,
+        'macd': macd_line,
+        'ema_12': ema_12,
+        'ema_26': ema_26,
+        'volume_analysis': volume_trend,
+        'price_change': price_change,
+        'short_momentum': short_momentum,
+        'buy_score': buy_score,
+        'sell_score': sell_score
+    }
 
 # WebSocket connection manager
 class ConnectionManager:

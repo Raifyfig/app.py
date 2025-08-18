@@ -1,52 +1,297 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect, useRef } from 'react';
+import './App.css';
+import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
+import { Badge } from './components/ui/badge';
+import { Button } from './components/ui/button';
+import { TrendingUp, TrendingDown, Activity, DollarSign, BarChart3, Zap } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const WS_URL = BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://');
 
-const Home = () => {
-  const helloWorldApi = async () => {
+function App() {
+  const [marketData, setMarketData] = useState({
+    BTCUSDT: null,
+    ETHUSDT: null
+  });
+  const [signals, setSignals] = useState([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState(null);
+  const wsRef = useRef(null);
+
+  useEffect(() => {
+    connectWebSocket();
+    fetchRecentSignals();
+    
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, []);
+
+  const connectWebSocket = () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      wsRef.current = new WebSocket(`${WS_URL}/api/ws`);
+      
+      wsRef.current.onopen = () => {
+        setIsConnected(true);
+        console.log('Connected to WebSocket');
+      };
+      
+      wsRef.current.onmessage = (event) => {
+        const message = JSON.parse(event.data);
+        
+        if (message.type === 'market_update') {
+          setMarketData(prev => ({
+            ...prev,
+            [message.data.symbol]: message.data
+          }));
+          setLastUpdate(new Date());
+        }
+        
+        if (message.type === 'strong_signal') {
+          setSignals(prev => [message.data, ...prev.slice(0, 19)]);
+          // Show notification for strong signals
+          showNotification(message.data);
+        }
+      };
+      
+      wsRef.current.onclose = () => {
+        setIsConnected(false);
+        console.log('WebSocket disconnected');
+        // Reconnect after 3 seconds
+        setTimeout(connectWebSocket, 3000);
+      };
+      
+      wsRef.current.onerror = (error) => {
+        console.error('WebSocket error:', error);
+      };
+    } catch (error) {
+      console.error('Failed to connect WebSocket:', error);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const fetchRecentSignals = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/signals`);
+      const data = await response.json();
+      setSignals(data);
+    } catch (error) {
+      console.error('Failed to fetch signals:', error);
+    }
+  };
+
+  const showNotification = (signal) => {
+    if (Notification.permission === 'granted') {
+      new Notification(`${signal.symbol} - ${signal.signal_type}`, {
+        body: `Confiança: ${signal.confidence.toFixed(1)}% - Preço: $${signal.price}`,
+        icon: signal.signal_type === 'STRONG_BUY' ? '🟢' : '🔴'
+      });
+    }
+  };
+
+  const requestNotificationPermission = () => {
+    if ('Notification' in window) {
+      Notification.requestPermission();
+    }
+  };
+
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(price);
+  };
+
+  const formatTime = (timestamp) => {
+    return new Date(timestamp).toLocaleTimeString('pt-BR');
+  };
+
+  const getSignalColor = (signal) => {
+    if (signal === 'STRONG_BUY') return 'bg-green-500';
+    if (signal === 'STRONG_SELL') return 'bg-red-500';
+    return 'bg-gray-500';
+  };
+
+  const getSignalIcon = (signal) => {
+    if (signal === 'STRONG_BUY') return <TrendingUp className="w-4 h-4" />;
+    if (signal === 'STRONG_SELL') return <TrendingDown className="w-4 h-4" />;
+    return <Activity className="w-4 h-4" />;
+  };
+
+  const getConfidenceColor = (confidence) => {
+    if (confidence >= 80) return 'text-green-600';
+    if (confidence >= 70) return 'text-yellow-600';
+    return 'text-red-600';
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      {/* Header */}
+      <header className="bg-black/20 backdrop-blur-lg border-b border-white/10">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-purple-600/20 rounded-lg">
+                <BarChart3 className="w-8 h-8 text-purple-400" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-white">CryptoSignal AI</h1>
+                <p className="text-purple-300 text-sm">Análise de Tendências em Tempo Real</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <Badge variant={isConnected ? "default" : "destructive"} className="text-xs">
+                {isConnected ? 'Conectado' : 'Desconectado'}
+              </Badge>
+              <Button 
+                onClick={requestNotificationPermission}
+                variant="outline" 
+                size="sm"
+                className="border-purple-400/30 text-purple-300 hover:bg-purple-600/20"
+              >
+                <Zap className="w-4 h-4 mr-2" />
+                Ativar Alertas
+              </Button>
+            </div>
+          </div>
+        </div>
       </header>
-    </div>
-  );
-};
 
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <div className="container mx-auto px-6 py-8">
+        {/* Market Overview */}
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
+          {['BTCUSDT', 'ETHUSDT'].map(symbol => {
+            const data = marketData[symbol];
+            return (
+              <Card key={symbol} className="bg-black/40 backdrop-blur-lg border-white/10 text-white">
+                <CardHeader className="pb-4">
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="text-xl font-bold">{symbol.replace('USDT', '/USDT')}</span>
+                    {data?.trend_signal && (
+                      <Badge className={`${getSignalColor(data.trend_signal)} text-white`}>
+                        {getSignalIcon(data.trend_signal)}
+                        <span className="ml-1">{data.trend_signal}</span>
+                      </Badge>
+                    )}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {data ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-300">Preço Atual</span>
+                        <span className="text-2xl font-bold text-green-400">
+                          {formatPrice(data.current_price)}
+                        </span>
+                      </div>
+                      
+                      {data.trend_signal && (
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <span className="text-gray-300">Confiança</span>
+                            <span className={`font-bold ${getConfidenceColor(data.confidence)}`}>
+                              {data.confidence.toFixed(1)}%
+                            </span>
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                              <span className="text-gray-400">RSI</span>
+                              <div className="font-mono text-purple-300">{data.rsi.toFixed(1)}</div>
+                            </div>
+                            <div>
+                              <span className="text-gray-400">MACD</span>
+                              <div className="font-mono text-purple-300">{data.macd.toFixed(4)}</div>
+                            </div>
+                            <div>
+                              <span className="text-gray-400">EMA 12</span>
+                              <div className="font-mono text-purple-300">{formatPrice(data.ema_12)}</div>
+                            </div>
+                            <div>
+                              <span className="text-gray-400">Volume</span>
+                              <div className="font-mono text-purple-300">{data.volume_analysis}</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center text-gray-400 py-8">
+                      <Activity className="w-8 h-8 mx-auto mb-2 animate-pulse" />
+                      <p>Carregando dados...</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Recent Signals */}
+        <Card className="bg-black/40 backdrop-blur-lg border-white/10 text-white">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Zap className="w-5 h-5 mr-2 text-yellow-400" />
+              Sinais Recentes
+              <Badge variant="outline" className="ml-2 border-purple-400/30 text-purple-300">
+                {signals.length}
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {signals.length > 0 ? (
+              <div className="space-y-3 max-h-96 overflow-y-auto">
+                {signals.map((signal, index) => (
+                  <div 
+                    key={signal.id} 
+                    className="flex items-center justify-between p-4 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                  >
+                    <div className="flex items-center space-x-4">
+                      <Badge className={`${getSignalColor(signal.signal_type)} text-white`}>
+                        {getSignalIcon(signal.signal_type)}
+                      </Badge>
+                      <div>
+                        <div className="font-bold text-white">{signal.symbol}</div>
+                        <div className="text-sm text-gray-400">
+                          {formatTime(signal.timestamp)}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="text-right">
+                      <div className="font-bold text-green-400">
+                        {formatPrice(signal.price)}
+                      </div>
+                      <div className={`text-sm ${getConfidenceColor(signal.confidence)}`}>
+                        {signal.confidence.toFixed(1)}% confiança
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center text-gray-400 py-8">
+                <TrendingUp className="w-8 h-8 mx-auto mb-2" />
+                <p>Aguardando sinais fortes...</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Footer */}
+        <div className="text-center mt-8 text-gray-400 text-sm">
+          <p>
+            {lastUpdate && `Última atualização: ${formatTime(lastUpdate)}`}
+          </p>
+          <p className="mt-2">
+            ⚠️ Este sistema é apenas para fins educacionais. Não é aconselhamento financeiro.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

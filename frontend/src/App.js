@@ -14,6 +14,8 @@ function App() {
     ETHUSDT: null
   });
   const [signals, setSignals] = useState([]);
+  const [signalsWithTracking, setSignalsWithTracking] = useState([]);
+  const [tradingStats, setTradingStats] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
   const wsRef = useRef(null);

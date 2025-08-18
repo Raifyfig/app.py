@@ -99,8 +99,8 @@ function App() {
             confidence: data.analysis.confidence,
             rsi: data.analysis.rsi,
             macd: data.analysis.macd,
-            ema_12: data.analysis.ema_12,
-            ema_26: data.analysis.ema_26,
+            ema_9: data.analysis.ema_9,
+            ema_21: data.analysis.ema_21,
             volume_analysis: data.analysis.volume_analysis,
             timestamp: data.timestamp || new Date().toISOString()
           };

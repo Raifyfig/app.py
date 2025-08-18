@@ -30,7 +30,12 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-# Global variables for storing market data
+# Brazil/São Paulo timezone
+SP_TZ = pytz.timezone('America/Sao_Paulo')
+
+def get_sp_time():
+    """Get current time in São Paulo timezone"""
+    return datetime.now(SP_TZ)
 market_data = {
     'BTCUSDT': deque(maxlen=200),
     'ETHUSDT': deque(maxlen=200)

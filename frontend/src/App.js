@@ -111,6 +111,16 @@ function App() {
     }
   };
 
+  const fetchRecentSignals = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/signals`);
+      const data = await response.json();
+      setSignals(data);
+    } catch (error) {
+      console.error('Failed to fetch signals:', error);
+    }
+  };
+
   const fetchSignalsWithTracking = async () => {
     try {
       const response = await fetch(`${BACKEND_URL}/api/signals-with-tracking`);

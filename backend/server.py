@@ -83,8 +83,8 @@ class MarketAnalysis(BaseModel):
     confidence: float
     rsi: float
     macd: float
-    ema_12: float
-    ema_26: float
+    ema_9: float
+    ema_21: float
     volume_analysis: str
     timestamp: datetime
 

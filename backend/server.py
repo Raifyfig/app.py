@@ -264,7 +264,50 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 
-# Simulated data generator (fallback when Binance is not accessible)
+# Alternative data sources (when Binance is blocked)
+async def fetch_alternative_crypto_data():
+    """Fetch real-time data from CryptoCompare API"""
+    symbols = {'BTCUSDT': 'BTC', 'ETHUSDT': 'ETH'}
+    
+    for binance_symbol, crypto_symbol in symbols.items():
+        try:
+            # CryptoCompare API - FREE and reliable
+            url = f"https://min-api.cryptocompare.com/data/v2/histominute?fsym={crypto_symbol}&tsym=USD&limit=100"
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        
+                        if data['Response'] == 'Success':
+                            candles_data = data['Data']['Data']
+                            
+                            # Process historical minute data
+                            for candle_data in candles_data:
+                                candle = {
+                                    'timestamp': candle_data['time'] * 1000,  # Convert to milliseconds
+                                    'open': float(candle_data['open']),
+                                    'high': float(candle_data['high']),
+                                    'low': float(candle_data['low']),
+                                    'close': float(candle_data['close']),
+                                    'volume': float(candle_data['volumeto'])  # Volume in USD
+                                }
+                                
+                                # Add to market data (avoid duplicates)
+                                existing_timestamps = {c['timestamp'] for c in market_data[binance_symbol]}
+                                if candle['timestamp'] not in existing_timestamps:
+                                    market_data[binance_symbol].append(candle)
+                            
+                            logger.info(f"Fetched {len(candles_data)} real candles for {binance_symbol} from CryptoCompare")
+                            return True  # Successfully fetched real data
+                            
+                    else:
+                        logger.warning(f"CryptoCompare API returned status {response.status} for {crypto_symbol}")
+                        
+        except Exception as e:
+            logger.warning(f"Could not fetch from CryptoCompare for {crypto_symbol}: {e}")
+    
+    return False  # Failed to fetch real data
 async def generate_simulated_data():
     """Generate realistic crypto market data for demo purposes"""
     import random

@@ -63,6 +63,19 @@ class TrendSignal(BaseModel):
     price: float
     indicators: Dict
     
+class SignalTracking(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    signal_id: str
+    result: str  # 'WIN', 'LOSS', 'PENDING'
+    timestamp: datetime = Field(default_factory=lambda: get_sp_time())
+
+class TradingStats(BaseModel):
+    total_signals: int
+    wins: int
+    losses: int
+    pending: int
+    win_rate: float
+
 class MarketAnalysis(BaseModel):
     symbol: str
     current_price: float

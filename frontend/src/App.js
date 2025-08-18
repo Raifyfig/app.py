@@ -76,6 +76,39 @@ function App() {
     }
   };
 
+  const fetchMarketData = async () => {
+    try {
+      const symbols = ['BTCUSDT', 'ETHUSDT'];
+      for (const symbol of symbols) {
+        const response = await fetch(`${BACKEND_URL}/api/market-data/${symbol}`);
+        const data = await response.json();
+        
+        if (!data.error && data.analysis) {
+          const marketAnalysis = {
+            symbol: data.symbol,
+            current_price: data.current_price,
+            trend_signal: data.analysis.signal,
+            confidence: data.analysis.confidence,
+            rsi: data.analysis.rsi,
+            macd: data.analysis.macd,
+            ema_12: data.analysis.ema_12,
+            ema_26: data.analysis.ema_26,
+            volume_analysis: data.analysis.volume_analysis,
+            timestamp: data.timestamp || new Date().toISOString()
+          };
+          
+          setMarketData(prev => ({
+            ...prev,
+            [symbol]: marketAnalysis
+          }));
+          setLastUpdate(new Date());
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch market data:', error);
+    }
+  };
+
   const fetchRecentSignals = async () => {
     try {
       const response = await fetch(`${BACKEND_URL}/api/signals`);

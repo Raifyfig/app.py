@@ -268,6 +268,7 @@ manager = ConnectionManager()
 async def fetch_alternative_crypto_data():
     """Fetch real-time data from CryptoCompare API"""
     symbols = {'BTCUSDT': 'BTC', 'ETHUSDT': 'ETH'}
+    success_count = 0
     
     for binance_symbol, crypto_symbol in symbols.items():
         try:
@@ -282,6 +283,9 @@ async def fetch_alternative_crypto_data():
                         if data['Response'] == 'Success':
                             candles_data = data['Data']['Data']
                             
+                            # Clear existing data for fresh start
+                            market_data[binance_symbol].clear()
+                            
                             # Process historical minute data
                             for candle_data in candles_data:
                                 candle = {
@@ -293,13 +297,10 @@ async def fetch_alternative_crypto_data():
                                     'volume': float(candle_data['volumeto'])  # Volume in USD
                                 }
                                 
-                                # Add to market data (avoid duplicates)
-                                existing_timestamps = {c['timestamp'] for c in market_data[binance_symbol]}
-                                if candle['timestamp'] not in existing_timestamps:
-                                    market_data[binance_symbol].append(candle)
+                                market_data[binance_symbol].append(candle)
                             
                             logger.info(f"Fetched {len(candles_data)} real candles for {binance_symbol} from CryptoCompare")
-                            return True  # Successfully fetched real data
+                            success_count += 1
                             
                     else:
                         logger.warning(f"CryptoCompare API returned status {response.status} for {crypto_symbol}")
@@ -307,7 +308,7 @@ async def fetch_alternative_crypto_data():
         except Exception as e:
             logger.warning(f"Could not fetch from CryptoCompare for {crypto_symbol}: {e}")
     
-    return False  # Failed to fetch real data
+    return success_count > 0  # Return True if at least one symbol was successful
 async def generate_simulated_data():
     """Generate realistic crypto market data for demo purposes"""
     import random

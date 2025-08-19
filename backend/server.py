@@ -742,28 +742,37 @@ async def process_market_data():
                     'data': market_analysis.dict()
                 })
                 
-                # Store strong signals in database
-                if analysis and analysis['confidence'] >= 50 and analysis['signal']:  # Lowered from 70 for better performance
-                    signal = TrendSignal(
-                        symbol=symbol,
-                        signal_type=analysis['signal'],
-                        confidence=analysis['confidence'],
-                        price=latest_candle['close'],
-                        indicators=analysis
-                    )
+                # Store strong signals in database (with duplicate prevention)
+                if analysis and analysis['confidence'] >= 30 and analysis['signal']:  # Further lowered threshold
+                    current_time_minutes = int(time.time() // 60)  # Current minute timestamp
                     
-                    # Prepare for MongoDB with correct timezone
-                    signal_dict = signal.dict()
-                    signal_dict = prepare_signal_for_db(signal_dict)
-                    await db.trend_signals.insert_one(signal_dict)
-                    
-                    # Broadcast strong signal
-                    await manager.broadcast({
-                        'type': 'strong_signal',
-                        'data': signal.dict()
-                    })
-                    
-                    logger.info(f"🚨 STRONG SIGNAL: {symbol} - {analysis['signal']} - {analysis['confidence']:.1f}%")
+                    # Check if we already generated a signal this minute for this symbol
+                    if last_signal_time[symbol] < current_time_minutes:
+                        signal = TrendSignal(
+                            symbol=symbol,
+                            signal_type=analysis['signal'],
+                            confidence=analysis['confidence'],
+                            price=latest_candle['close'],
+                            indicators=analysis
+                        )
+                        
+                        # Prepare for MongoDB with correct timezone
+                        signal_dict = signal.dict()
+                        signal_dict = prepare_signal_for_db(signal_dict)
+                        await db.trend_signals.insert_one(signal_dict)
+                        
+                        # Update last signal time for this symbol
+                        last_signal_time[symbol] = current_time_minutes
+                        
+                        # Broadcast strong signal
+                        await manager.broadcast({
+                            'type': 'strong_signal',
+                            'data': signal.dict()
+                        })
+                        
+                        logger.info(f"🚨 NEW SIGNAL: {symbol} - {analysis['signal']} - {analysis['confidence']:.1f}% (No duplicates)")
+                    else:
+                        logger.info(f"⏰ Signal suppressed for {symbol} - already generated this minute")
                     
         except Exception as e:
             logger.error(f"Error processing data for {symbol}: {e}")

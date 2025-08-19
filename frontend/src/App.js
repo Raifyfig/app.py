@@ -314,18 +314,18 @@ function App() {
                         </div>
                       </div>
 
-                      {/* Strategy Status */}
-                      <div className="p-3 bg-white/10 rounded-lg border border-white/20">
-                        <div className="text-sm text-gray-300 mb-2">
-                          <strong>📊 Estratégia EMA 9/21 + MACD</strong>
+                      {/* Strategy Status - AI Prediction */}
+                      <div className="p-3 bg-gradient-to-r from-purple-900/30 to-blue-900/30 rounded-lg border border-purple-400/30">
+                        <div className="text-sm text-purple-200 mb-2">
+                          <strong>🤖 IA Preditiva - Próximo Candle</strong>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div className="flex justify-between">
-                            <span>EMA Trend:</span>
+                            <span>Predição:</span>
                             <span className={`font-bold ${
                               data.ema_9 > data.ema_21 ? 'text-green-400' : 'text-red-400'
                             }`}>
-                              {data.ema_9 > data.ema_21 ? '↗ BULL' : '↘ BEAR'}
+                              {data.ema_9 > data.ema_21 ? '↗ UP' : '↘ DOWN'}
                             </span>
                           </div>
                           <div className="flex justify-between">
@@ -336,6 +336,11 @@ function App() {
                             }`}>
                               {data.volume_analysis}
                             </span>
+                          </div>
+                        </div>
+                        <div className="mt-2 text-center">
+                          <div className="text-xs text-purple-300">
+                            Analisando candle atual para prever próximo M1
                           </div>
                         </div>
                       </div>

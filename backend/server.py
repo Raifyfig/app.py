@@ -493,7 +493,7 @@ async def generate_simulated_data():
             logger.info(f"Generated {len(candles)} simulated candles for {symbol}")
             
             # Analyze the simulated data
-            if len(market_data[symbol]) > 50:
+            if len(market_data[symbol]) > 20:  # Reduce requirement
                 analysis = calculate_professional_ai_strategy(list(market_data[symbol]))
                 latest_candle = market_data[symbol][-1]
                 

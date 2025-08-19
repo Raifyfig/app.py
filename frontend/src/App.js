@@ -253,20 +253,6 @@ function App() {
       setIsLoading(false);
     }
   };
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/signals/${signalId}/track?result=${result}`, {
-        method: 'POST'
-      });
-      
-      if (response.ok) {
-        // Refresh data
-        await fetchSignalsWithTracking();
-        await fetchTradingStats();
-      }
-    } catch (error) {
-      console.error('Failed to track signal:', error);
-    }
-  };
 
   const showNotification = (signal) => {
     if (Notification.permission === 'granted') {

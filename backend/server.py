@@ -742,8 +742,11 @@ async def process_market_data():
                     'data': market_analysis.dict()
                 })
                 
-                # Store HIGH QUALITY signals only (75%+ confidence)
-                if analysis and analysis['confidence'] >= 75 and analysis['signal']:  # HIGH QUALITY ONLY
+                # Store ONLY VALID HIGH QUALITY signals (75%+ confidence + valid type)
+                if (analysis and 
+                    analysis['confidence'] >= 75 and 
+                    analysis['signal'] and 
+                    analysis['signal'] in ['STRONG_BUY', 'STRONG_SELL', 'BUY', 'SELL']):  # STRICT VALIDATION
                     current_time_minutes = int(time.time() // 60)  # Current minute timestamp
                     
                     # Check if we already generated a signal this minute for this symbol

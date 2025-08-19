@@ -413,27 +413,42 @@ def calculate_professional_ai_strategy(candles):
             elif position > 0.8:  # Near resistance
                 score -= 20
         
-        # ENHANCED CONFIDENCE CALCULATION for 75%+ signals
-        if score >= 30:  # Keep existing thresholds
-            signal = "STRONG_BUY"
-            confidence = min(score * 1.8, 95)  # Increased multiplier for higher confidence
+        # STRICT SIGNAL GENERATION - Only valid types
+        signal = None
+        confidence = 0
+        signal_strength = "ANALYZING"
+        
+        if score >= 30:
+            signal = "STRONG_BUY"  # Explicit valid type
+            confidence = min(score * 1.8, 95)
             signal_strength = "VERY_STRONG" if score >= 60 else "STRONG"
         elif score <= -30:
-            signal = "STRONG_SELL"
-            confidence = min(abs(score) * 1.8, 95)  # Increased multiplier for higher confidence
+            signal = "STRONG_SELL"  # Explicit valid type
+            confidence = min(abs(score) * 1.8, 95)
             signal_strength = "VERY_STRONG" if score <= -60 else "STRONG"
         elif score >= 15:
-            signal = "BUY"
-            confidence = min(score * 2.2, 90)  # Higher multiplier for moderate signals
+            signal = "BUY"  # Explicit valid type
+            confidence = min(score * 2.2, 90)
             signal_strength = "MODERATE"
         elif score <= -15:
-            signal = "SELL"
-            confidence = min(abs(score) * 2.2, 90)  # Higher multiplier for moderate signals
+            signal = "SELL"  # Explicit valid type
+            confidence = min(abs(score) * 2.2, 90)
             signal_strength = "MODERATE"
+        else:
+            # NO SIGNAL - Don't return invalid types
+            signal = None
+            confidence = 0
+            signal_strength = "ANALYZING"
+        
+        # ADDITIONAL VALIDATION - Ensure signal type is exactly what we expect
+        if signal and signal not in ['STRONG_BUY', 'STRONG_SELL', 'BUY', 'SELL']:
+            logger.warning(f"Invalid signal type detected: {signal}, setting to None")
+            signal = None
+            confidence = 0
         
         # Ensure quality signals reach 75%+ confidence
-        if signal and confidence >= 40:  # If signal has potential
-            confidence = max(confidence, 75)  # Boost to minimum 75% for quality
+        if signal and confidence >= 40:
+            confidence = max(confidence, 75)
         
         return {
             'signal': signal,

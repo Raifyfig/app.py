@@ -361,10 +361,6 @@ def calculate_professional_ai_strategy(candles):
         logger.error(f"Error in professional AI strategy: {e}")
         return None
 
-# Keep the old function temporarily for compatibility
-def calculate_predictive_ai_strategy(candles):
-    """Deprecated: Use calculate_professional_ai_strategy instead"""
-    return calculate_professional_ai_strategy(candles)
 
 
 # WebSocket connection manager

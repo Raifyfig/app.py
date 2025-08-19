@@ -746,8 +746,8 @@ async def process_market_data():
                     'data': market_analysis.dict()
                 })
                 
-                # Store strong signals in database (with duplicate prevention)
-                if analysis and analysis['confidence'] >= 30 and analysis['signal']:  # Further lowered threshold
+                # Store HIGH QUALITY signals only (75%+ confidence)
+                if analysis and analysis['confidence'] >= 75 and analysis['signal']:  # HIGH QUALITY ONLY
                     current_time_minutes = int(time.time() // 60)  # Current minute timestamp
                     
                     # Check if we already generated a signal this minute for this symbol

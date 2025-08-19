@@ -885,6 +885,45 @@ async def get_signals_with_tracking():
     
     return result
 
+@api_router.get("/backtest/{symbol}")
+async def run_symbol_backtest(symbol: str, days: int = 30):
+    """Run backtesting for a specific symbol"""
+    backtest_data = await run_backtest(symbol, days)
+    if not backtest_data:
+        return {"error": "Backtest failed or no trades generated"}
+    return backtest_data
+
+@api_router.get("/system-health")
+async def get_system_health():
+    """Get system health and 24/7 status"""
+    try:
+        # Check data freshness
+        btc_data = market_data.get('BTCUSDT', [])
+        eth_data = market_data.get('ETHUSDT', [])
+        
+        current_time = int(time.time() * 1000)
+        btc_last_update = btc_data[-1]['timestamp'] if btc_data else 0
+        eth_last_update = eth_data[-1]['timestamp'] if eth_data else 0
+        
+        btc_delay = (current_time - btc_last_update) / 1000 / 60  # minutes
+        eth_delay = (current_time - eth_last_update) / 1000 / 60  # minutes
+        
+        # System health metrics
+        health_status = {
+            'status': 'HEALTHY' if max(btc_delay, eth_delay) < 5 else 'WARNING' if max(btc_delay, eth_delay) < 30 else 'CRITICAL',
+            'btc_data_points': len(btc_data),
+            'eth_data_points': len(eth_data),
+            'btc_last_update_minutes_ago': btc_delay,
+            'eth_last_update_minutes_ago': eth_delay,
+            'uptime_hours': (current_time - startup_time) / 1000 / 3600 if 'startup_time' in globals() else 0,
+            'current_time': get_sp_time().isoformat()
+        }
+        
+        return health_status
+        
+    except Exception as e:
+        return {'status': 'ERROR', 'error': str(e)}
+
 @api_router.get("/signals", response_model=List[TrendSignal])
 async def get_recent_signals():
     """Get recent strong trend signals"""

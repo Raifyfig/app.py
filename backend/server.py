@@ -574,10 +574,10 @@ async def generate_simulated_data():
                 high_price = max(open_price, close_price) * (1 + high_low_range/2)
                 low_price = min(open_price, close_price) * (1 - high_low_range/2)
                 
-                # Generate realistic volume
-                volume = random.uniform(100, 1000)
-                if abs(change) > 0.01:  # Higher volume on big moves
-                    volume *= random.uniform(2, 5)
+                # Generate realistic volume (fix zero volume issue)
+                base_volume = random.uniform(500, 2000)  # Base volume
+                volume_multiplier = 1 + abs(change) * 10  # Higher volume on big moves
+                volume = base_volume * volume_multiplier
                 
                 candle = {
                     'timestamp': current_time - (99-i) * 60000,  # 1 minute intervals

@@ -470,7 +470,7 @@ async def generate_simulated_data():
                     current_price=latest_candle['close'],
                     trend_signal=analysis['signal'] if analysis else None,
                     confidence=analysis['confidence'] if analysis else 0,
-                    rsi=analysis['rsi'] if analysis else 50,
+                    rsi=analysis['rsi_14'] if analysis else 50,
                     macd=analysis['macd'] if analysis else 0,
                     ema_9=analysis['ema_9'] if analysis else latest_candle['close'],
                     ema_21=analysis['ema_21'] if analysis else latest_candle['close'],

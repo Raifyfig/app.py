@@ -763,7 +763,7 @@ async def get_market_data(symbol: str):
     """Get current market data for a symbol"""
     if symbol.upper() in market_data and market_data[symbol.upper()]:
         latest_candle = market_data[symbol.upper()][-1]
-        analysis = calculate_ema_9_21_strategy(list(market_data[symbol.upper()]))
+        analysis = calculate_predictive_ai_strategy(list(market_data[symbol.upper()]))
         
         return {
             'symbol': symbol.upper(),

@@ -182,9 +182,9 @@ def calculate_professional_ai_strategy(candles):
             rsi_14 = calculate_rsi(prices, 14)
             rsi_21 = calculate_rsi(prices, 21)
             
-            # Validate calculated indicators
-            if not all([ema_9, ema_21, ema_50, ema_100, macd_line is not None, rsi_14, rsi_21]):
-                logger.warning("Failed to calculate one or more indicators")
+            # Validate calculated indicators (more lenient)
+            if ema_9 is None or ema_21 is None or ema_50 is None or macd_line is None or rsi_14 is None:
+                logger.warning(f"Failed to calculate indicators: ema_9={ema_9}, ema_21={ema_21}, ema_50={ema_50}, macd={macd_line}, rsi={rsi_14}")
                 return None
                 
         except Exception as e:

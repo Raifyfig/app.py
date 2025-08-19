@@ -485,6 +485,12 @@ def calculate_professional_ai_strategy(candles):
         logger.error(f"Error in professional AI strategy: {e}")
         return None
 
+def prepare_signal_for_db(signal_dict):
+    """Prepare signal data for MongoDB storage with correct timezone"""
+    if 'timestamp' in signal_dict and hasattr(signal_dict['timestamp'], 'isoformat'):
+        # Convert datetime to string with timezone
+        signal_dict['timestamp'] = signal_dict['timestamp'].isoformat()
+    return signal_dict
 
 
 # WebSocket connection manager

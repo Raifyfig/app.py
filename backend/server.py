@@ -790,7 +790,7 @@ async def process_market_data():
                         
                         logger.info(f"🚨 NEW SIGNAL: {symbol} - {analysis['signal']} - {analysis['confidence']:.1f}% (No duplicates)")
                     else:
-                        logger.info(f"⏰ Signal suppressed for {symbol} - already generated this minute")
+                        logger.info(f"⏰ Signal suppressed for {symbol} - already generated in this 5-minute window")
                     
         except Exception as e:
             logger.error(f"Error processing data for {symbol}: {e}")

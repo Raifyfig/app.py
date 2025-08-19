@@ -153,7 +153,7 @@ def analyze_volume(volumes, prices):
 def calculate_professional_ai_strategy(candles):
     """Professional-grade AI trading system with error handling and stability"""
     try:
-        if len(candles) < 100:  # Require more data for reliability
+        if len(candles) < 50:  # Reduced requirement for stability
             return None
         
         prices = [float(c['close']) for c in candles]

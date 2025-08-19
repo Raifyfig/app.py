@@ -35,7 +35,9 @@ SP_TZ = pytz.timezone('America/Sao_Paulo')
 
 def get_sp_time():
     """Get current time in São Paulo timezone"""
-    return datetime.now(SP_TZ)
+    utc_now = datetime.now(timezone.utc)
+    sp_tz = pytz.timezone('America/Sao_Paulo')
+    return utc_now.astimezone(sp_tz)
 market_data = {
     'BTCUSDT': deque(maxlen=200),
     'ETHUSDT': deque(maxlen=200)

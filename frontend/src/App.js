@@ -30,20 +30,32 @@ function App() {
     fetchTradingStats();
     fetchMarketData(); // Fetch initial data
     
-    // Fetch market data every 30 seconds
+    // Smart interval with error handling
     const interval = setInterval(() => {
-      fetchMarketData();
-      fetchSignalsWithTracking();
-      fetchTradingStats();
+      if (connectionErrors < 5) { // Only fetch if errors are manageable
+        fetchMarketData();
+        fetchSignalsWithTracking();
+        fetchTradingStats();
+      } else {
+        console.warn('Too many connection errors, pausing automatic updates');
+      }
     }, 30000);
+    
+    // Reset connection errors periodically
+    const errorResetInterval = setInterval(() => {
+      if (connectionErrors > 0) {
+        setConnectionErrors(prev => Math.max(0, prev - 1));
+      }
+    }, 60000); // Reset one error per minute
     
     return () => {
       if (wsRef.current) {
         wsRef.current.close();
       }
       clearInterval(interval);
+      clearInterval(errorResetInterval);
     };
-  }, []);
+  }, [connectionErrors]);
 
   const connectWebSocket = () => {
     try {

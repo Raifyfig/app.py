@@ -341,6 +341,147 @@ function App() {
                      '🔴 Crítico'}
                   </Badge>
                 )}
+
+        {/* System Health Dashboard - 24/7 */}
+        {systemHealth && (
+          <Card className="bg-black/40 backdrop-blur-lg border-white/10 text-white mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Activity className="w-5 h-5 mr-2 text-green-400" />
+                Sistema 24/7 - Monitoramento
+                <Badge 
+                  variant={systemHealth.status === 'HEALTHY' ? "default" : "destructive"} 
+                  className="ml-2"
+                >
+                  {systemHealth.status}
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="text-center p-3 bg-white/5 rounded-lg">
+                  <div className="text-xl font-bold text-green-400">
+                    {systemHealth.uptime_hours.toFixed(1)}h
+                  </div>
+                  <div className="text-sm text-gray-400">Uptime</div>
+                </div>
+                <div className="text-center p-3 bg-white/5 rounded-lg">
+                  <div className="text-xl font-bold text-blue-400">
+                    {systemHealth.btc_data_points}
+                  </div>
+                  <div className="text-sm text-gray-400">BTC Dados</div>
+                </div>
+                <div className="text-center p-3 bg-white/5 rounded-lg">
+                  <div className="text-xl font-bold text-purple-400">
+                    {systemHealth.eth_data_points}
+                  </div>
+                  <div className="text-sm text-gray-400">ETH Dados</div>
+                </div>
+                <div className="text-center p-3 bg-white/5 rounded-lg">
+                  <div className={`text-xl font-bold ${
+                    Math.max(systemHealth.btc_last_update_minutes_ago, systemHealth.eth_last_update_minutes_ago) < 2 
+                      ? 'text-green-400' 
+                      : Math.max(systemHealth.btc_last_update_minutes_ago, systemHealth.eth_last_update_minutes_ago) < 5 
+                      ? 'text-yellow-400' 
+                      : 'text-red-400'
+                  }`}>
+                    {Math.max(systemHealth.btc_last_update_minutes_ago, systemHealth.eth_last_update_minutes_ago).toFixed(1)}m
+                  </div>
+                  <div className="text-sm text-gray-400">Última Atualização</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Backtesting Section */}
+        {showBacktest && (
+          <Card className="bg-black/40 backdrop-blur-lg border-white/10 text-white mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <BarChart3 className="w-5 h-5 mr-2 text-green-400" />
+                  Backtesting Profissional
+                </div>
+                <div className="flex space-x-2">
+                  <Button 
+                    onClick={() => runBacktest('BTCUSDT', 30)}
+                    disabled={isLoading}
+                    variant="outline" 
+                    size="sm"
+                    className="border-orange-400/30 text-orange-300"
+                  >
+                    BTC 30D
+                  </Button>
+                  <Button 
+                    onClick={() => runBacktest('ETHUSDT', 30)}
+                    disabled={isLoading}
+                    variant="outline" 
+                    size="sm"
+                    className="border-blue-400/30 text-blue-300"
+                  >
+                    ETH 30D
+                  </Button>
+                </div>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {Object.keys(backtestResults).length > 0 ? (
+                <div className="grid md:grid-cols-2 gap-6">
+                  {Object.entries(backtestResults).map(([symbol, results]) => (
+                    <div key={symbol} className="space-y-4">
+                      <h3 className="text-lg font-bold text-white">{symbol}</h3>
+                      {results.backtest_result ? (
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          <div className="bg-white/5 p-3 rounded-lg">
+                            <span className="text-gray-400 block">Win Rate</span>
+                            <div className={`font-bold text-lg ${
+                              results.backtest_result.win_rate >= 60 ? 'text-green-400' : 
+                              results.backtest_result.win_rate >= 40 ? 'text-yellow-400' : 'text-red-400'
+                            }`}>
+                              {results.backtest_result.win_rate.toFixed(1)}%
+                            </div>
+                          </div>
+                          <div className="bg-white/5 p-3 rounded-lg">
+                            <span className="text-gray-400 block">Total Return</span>
+                            <div className={`font-bold text-lg ${
+                              results.backtest_result.total_return > 0 ? 'text-green-400' : 'text-red-400'
+                            }`}>
+                              {results.backtest_result.total_return.toFixed(2)}%
+                            </div>
+                          </div>
+                          <div className="bg-white/5 p-3 rounded-lg">
+                            <span className="text-gray-400 block">Trades</span>
+                            <div className="font-bold text-lg text-blue-400">
+                              {results.backtest_result.total_trades}
+                            </div>
+                          </div>
+                          <div className="bg-white/5 p-3 rounded-lg">
+                            <span className="text-gray-400 block">Sharpe Ratio</span>
+                            <div className="font-bold text-lg text-purple-400">
+                              {results.backtest_result.sharpe_ratio.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center text-gray-400 py-4">
+                          Erro no backtesting
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center text-gray-400 py-8">
+                  <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Clique nos botões acima para executar backtesting</p>
+                  <p className="text-sm mt-2">Análise histórica de 30 dias da estratégia IA</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
                 {connectionErrors > 0 && (
                   <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-400">
                     {connectionErrors} erros

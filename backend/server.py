@@ -761,7 +761,7 @@ async def process_market_data():
                 })
                 
                 # Store strong signals in database
-                if analysis and analysis['confidence'] >= 70 and analysis['signal']:
+                if analysis and analysis['confidence'] >= 30 and analysis['signal']:  # Temporarily lower for testing
                     signal = TrendSignal(
                         symbol=symbol,
                         signal_type=analysis['signal'],

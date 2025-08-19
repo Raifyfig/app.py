@@ -270,9 +270,21 @@ function App() {
             </div>
             
             <div className="flex items-center space-x-4">
-              <Badge variant={isConnected ? "default" : "destructive"} className="text-xs">
-                {isConnected ? 'Conectado' : 'Desconectado'}
-              </Badge>
+              <div className="flex items-center space-x-2">
+                <Badge variant={isConnected ? "default" : "destructive"} className="text-xs">
+                  {isConnected ? 'Conectado' : 'Desconectado'}
+                </Badge>
+                {connectionErrors > 0 && (
+                  <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-400">
+                    {connectionErrors} erros
+                  </Badge>
+                )}
+                {isLoading && (
+                  <Badge variant="outline" className="text-xs border-blue-400 text-blue-400">
+                    Carregando...
+                  </Badge>
+                )}
+              </div>
               <Button 
                 onClick={requestNotificationPermission}
                 variant="outline" 
@@ -280,7 +292,7 @@ function App() {
                 className="border-purple-400/30 text-purple-300 hover:bg-purple-600/20"
               >
                 <Zap className="w-4 h-4 mr-2" />
-                Ativar Alertas
+                IA Profissional
               </Button>
             </div>
           </div>

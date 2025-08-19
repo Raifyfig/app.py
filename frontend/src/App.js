@@ -17,6 +17,7 @@ function App() {
   const [signalsWithTracking, setSignalsWithTracking] = useState([]);
   const [tradingStats, setTradingStats] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [connectionErrors, setConnectionErrors] = useState(0);
   const [lastSuccessfulUpdate, setLastSuccessfulUpdate] = useState(null);

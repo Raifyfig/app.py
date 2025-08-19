@@ -46,7 +46,7 @@ market_data = {
     'ETHUSDT': deque(maxlen=200)
 }
 
-# Track last signal time per symbol (prevent duplicates)
+# Track last signal time per symbol (prevent duplicates) - 5 minute intervals
 last_signal_time = {
     'BTCUSDT': 0,
     'ETHUSDT': 0

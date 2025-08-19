@@ -55,7 +55,27 @@ last_signal_time = {
 # Track startup time for system health
 startup_time = int(time.time() * 1000)
 
-active_connections = []
+# Analysis control
+analysis_running = True
+
+@api_router.post("/analysis/start")
+async def start_analysis():
+    """Start AI analysis"""
+    global analysis_running
+    analysis_running = True
+    return {"message": "Analysis started", "status": "running"}
+
+@api_router.post("/analysis/stop")
+async def stop_analysis():
+    """Stop AI analysis"""
+    global analysis_running
+    analysis_running = False
+    return {"message": "Analysis stopped", "status": "stopped"}
+
+@api_router.get("/analysis/status")
+async def get_analysis_status():
+    """Get analysis status"""
+    return {"status": "running" if analysis_running else "stopped"}
 
 # Pydantic Models
 class CandleData(BaseModel):

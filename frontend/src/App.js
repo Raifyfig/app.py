@@ -293,8 +293,8 @@ function App() {
   };
 
   const getSignalColor = (signal) => {
-    if (signal === 'STRONG_BUY') return 'bg-green-500';
-    if (signal === 'STRONG_SELL') return 'bg-red-500';
+    if (signal === 'STRONG_BUY' || signal === 'BUY') return 'bg-green-500';
+    if (signal === 'STRONG_SELL' || signal === 'SELL') return 'bg-red-500';
     return 'bg-gray-500';
   };
 

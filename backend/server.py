@@ -863,6 +863,37 @@ async def track_signal_result(signal_id: str, result: str):
     
     return {"message": f"Tracked signal {signal_id} as {result}"}
 
+@api_router.get("/trading-stats/{symbol}")
+async def get_trading_stats_by_symbol(symbol: str):
+    """Get trading statistics for specific symbol"""
+    # Get all signals for this symbol
+    total_signals = await db.trend_signals.count_documents({"symbol": symbol})
+    
+    # Get tracking results for this symbol
+    signal_ids = []
+    async for signal in db.trend_signals.find({"symbol": symbol}):
+        signal_ids.append(signal["id"])
+    
+    wins = await db.signal_tracking.count_documents({"signal_id": {"$in": signal_ids}, "result": "WIN"})
+    losses = await db.signal_tracking.count_documents({"signal_id": {"$in": signal_ids}, "result": "LOSS"})
+    
+    # Calculate pending
+    tracked_signals = await db.signal_tracking.count_documents({"signal_id": {"$in": signal_ids}})
+    pending = max(0, total_signals - tracked_signals)
+    
+    # Calculate win rate
+    total_tracked = wins + losses
+    win_rate = (wins / total_tracked * 100) if total_tracked > 0 else 0
+    
+    return {
+        "symbol": symbol,
+        "total_signals": total_signals,
+        "wins": wins,
+        "losses": losses,
+        "pending": pending,
+        "win_rate": win_rate
+    }
+
 @api_router.get("/trading-stats", response_model=TradingStats)
 async def get_trading_stats():
     """Get trading statistics"""

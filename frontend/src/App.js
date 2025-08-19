@@ -299,8 +299,8 @@ function App() {
   };
 
   const getSignalIcon = (signal) => {
-    if (signal === 'STRONG_BUY') return <TrendingUp className="w-4 h-4" />;
-    if (signal === 'STRONG_SELL') return <TrendingDown className="w-4 h-4" />;
+    if (signal === 'STRONG_BUY' || signal === 'BUY') return <TrendingUp className="w-4 h-4" />;
+    if (signal === 'STRONG_SELL' || signal === 'SELL') return <TrendingDown className="w-4 h-4" />;
     return <Activity className="w-4 h-4" />;
   };
 

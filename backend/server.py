@@ -63,7 +63,7 @@ class CandleData(BaseModel):
 class TrendSignal(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     symbol: str
-    timestamp: datetime
+    timestamp: datetime = Field(default_factory=lambda: get_sp_time())
     signal_type: str  # 'STRONG_BUY', 'STRONG_SELL'
     confidence: float
     price: float

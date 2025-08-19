@@ -349,7 +349,7 @@ function App() {
                       {data.trend_signal ? (
                         <div className="p-4 bg-gradient-to-r from-green-900/30 to-red-900/30 rounded-lg border-2 border-white/30">
                           <div className="flex justify-between items-center mb-2">
-                            <span className="text-white font-bold">🚨 SINAL DETECTADO</span>
+                            <span className="text-white font-bold">🚨 PREDIÇÃO IA</span>
                             <span className={`font-bold text-xl ${getConfidenceColor(data.confidence)}`}>
                               {data.confidence.toFixed(1)}%
                             </span>
@@ -358,19 +358,19 @@ function App() {
                             <div className={`text-xl font-bold ${
                               data.trend_signal === 'STRONG_BUY' ? 'text-green-400' : 'text-red-400'
                             }`}>
-                              {data.trend_signal === 'STRONG_BUY' ? '📈 COMPRA FORTE' : '📉 VENDA FORTE'}
+                              {data.trend_signal === 'STRONG_BUY' ? '📈 PRÓXIMO CANDLE ↗' : '📉 PRÓXIMO CANDLE ↘'}
                             </div>
-                            <div className="text-xs text-gray-400 mt-1">
-                              Última análise: {formatTime(data.timestamp)}
+                            <div className="text-xs text-gray-300 mt-2">
+                              ⏰ Sinal para próximo M1 • Analisado: {formatTime(data.timestamp)}
                             </div>
                           </div>
                         </div>
                       ) : (
                         <div className="p-3 bg-white/5 rounded-lg border border-white/10">
                           <div className="text-center text-gray-400">
-                            <span className="text-sm">🔍 Aguardando condições ideais...</span>
+                            <span className="text-sm">🔍 IA analisando padrões...</span>
                             <div className="text-xs mt-1">
-                              EMA 9/21 • MACD • Candles Fortes
+                              Aguardando condições preditivas ideais
                             </div>
                           </div>
                         </div>

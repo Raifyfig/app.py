@@ -148,6 +148,187 @@ def analyze_volume(volumes, prices):
         return "LOW"
     return "NORMAL"
 
+def calculate_predictive_ai_strategy(candles):
+    """Advanced AI-inspired predictive analysis for next candle direction"""
+    if len(candles) < 50:
+        return None
+    
+    prices = [float(c['close']) for c in candles]
+    volumes = [float(c['volume']) for c in candles]
+    highs = [float(c['high']) for c in candles]
+    lows = [float(c['low']) for c in candles]
+    opens = [float(c['open']) for c in candles]
+    
+    # Current candle analysis (the one being formed)
+    current_candle = candles[-1]
+    current_open = float(current_candle['open'])
+    current_close = float(current_candle['close'])
+    current_high = float(current_candle['high'])
+    current_low = float(current_candle['low'])
+    current_volume = float(current_candle['volume'])
+    
+    # LSTM-inspired sequential pattern analysis
+    sequence_length = 20
+    if len(prices) < sequence_length:
+        return None
+    
+    # Calculate multiple EMAs for trend strength
+    ema_9 = calculate_ema(prices, 9)
+    ema_21 = calculate_ema(prices, 21)
+    ema_50 = calculate_ema(prices, 50)
+    
+    # Advanced MACD with signal line
+    macd_line, _ = calculate_macd(prices)
+    
+    # Multi-timeframe RSI analysis
+    rsi_14 = calculate_rsi(prices, 14)
+    rsi_7 = calculate_rsi(prices, 7)  # Shorter period for sensitivity
+    
+    # Volume analysis with price correlation
+    volume_ma = np.mean(volumes[-20:]) if len(volumes) >= 20 else np.mean(volumes)
+    volume_ratio = current_volume / volume_ma if volume_ma > 0 else 1
+    
+    # Candlestick pattern analysis (current forming candle)
+    candle_body = abs(current_close - current_open)
+    candle_range = current_high - current_low
+    upper_shadow = current_high - max(current_open, current_close)
+    lower_shadow = min(current_open, current_close) - current_low
+    
+    # Pattern strength indicators
+    body_ratio = candle_body / candle_range if candle_range > 0 else 0
+    upper_shadow_ratio = upper_shadow / candle_range if candle_range > 0 else 0
+    lower_shadow_ratio = lower_shadow / candle_range if candle_range > 0 else 0
+    
+    # Momentum analysis (price velocity)
+    momentum_3 = (prices[-1] - prices[-4]) / prices[-4] * 100 if len(prices) >= 4 else 0
+    momentum_5 = (prices[-1] - prices[-6]) / prices[-6] * 100 if len(prices) >= 6 else 0
+    momentum_10 = (prices[-1] - prices[-11]) / prices[-11] * 100 if len(prices) >= 11 else 0
+    
+    # Support/Resistance levels
+    recent_highs = sorted(highs[-20:], reverse=True)[:5]  # Top 5 highs
+    recent_lows = sorted(lows[-20:])[:5]  # Bottom 5 lows
+    resistance_level = np.mean(recent_highs)
+    support_level = np.mean(recent_lows)
+    
+    # Distance from key levels
+    dist_from_resistance = (resistance_level - current_close) / current_close * 100
+    dist_from_support = (current_close - support_level) / current_close * 100
+    
+    # AI-inspired scoring system (mimicking neural network layers)
+    
+    # Layer 1: Trend Analysis (40 points max)
+    trend_score = 0
+    if ema_9 > ema_21 > ema_50:
+        trend_score += 15  # Strong uptrend
+    elif ema_9 < ema_21 < ema_50:
+        trend_score -= 15  # Strong downtrend
+    
+    if macd_line > 0:
+        trend_score += 10
+    else:
+        trend_score -= 10
+    
+    # Layer 2: Momentum Analysis (30 points max)
+    momentum_score = 0
+    if momentum_3 > 0.5 and momentum_5 > 0.3:
+        momentum_score += 15
+    elif momentum_3 < -0.5 and momentum_5 < -0.3:
+        momentum_score -= 15
+    
+    if momentum_10 > 1:
+        momentum_score += 10
+    elif momentum_10 < -1:
+        momentum_score -= 10
+    
+    # Layer 3: Volume Confirmation (20 points max)
+    volume_score = 0
+    if volume_ratio > 1.5:  # High volume
+        volume_score += 20
+    elif volume_ratio > 1.2:
+        volume_score += 10
+    elif volume_ratio < 0.8:
+        volume_score -= 10
+    
+    # Layer 4: RSI Divergence Analysis (15 points max)
+    rsi_score = 0
+    if 30 <= rsi_14 <= 70 and rsi_7 > rsi_14:  # RSI recovering from oversold
+        rsi_score += 15
+    elif 30 <= rsi_14 <= 70 and rsi_7 < rsi_14:  # RSI declining from overbought
+        rsi_score -= 15
+    
+    # Layer 5: Support/Resistance Analysis (20 points max)
+    sr_score = 0
+    if dist_from_support < 2:  # Near support (bullish bounce expected)
+        sr_score += 20
+    elif dist_from_resistance < 2:  # Near resistance (bearish rejection expected)
+        sr_score -= 20
+    
+    # Layer 6: Candlestick Pattern Analysis (25 points max)
+    pattern_score = 0
+    
+    # Bullish patterns
+    if lower_shadow_ratio > 0.4 and body_ratio > 0.3 and current_close > current_open:  # Hammer-like
+        pattern_score += 15
+    elif body_ratio > 0.6 and current_close > current_open:  # Strong bullish body
+        pattern_score += 10
+    
+    # Bearish patterns
+    elif upper_shadow_ratio > 0.4 and body_ratio > 0.3 and current_close < current_open:  # Shooting star-like
+        pattern_score -= 15
+    elif body_ratio > 0.6 and current_close < current_open:  # Strong bearish body
+        pattern_score -= 10
+    
+    # Total AI Score
+    total_score = trend_score + momentum_score + volume_score + rsi_score + sr_score + pattern_score
+    
+    # Predict NEXT candle direction
+    signal = None
+    confidence = 0
+    prediction_type = "NEUTRAL"
+    
+    if total_score >= 75:  # Strong bullish prediction
+        signal = "STRONG_BUY"
+        confidence = min(abs(total_score) * 0.8, 95)
+        prediction_type = "NEXT_CANDLE_UP"
+    elif total_score <= -75:  # Strong bearish prediction
+        signal = "STRONG_SELL"
+        confidence = min(abs(total_score) * 0.8, 95)
+        prediction_type = "NEXT_CANDLE_DOWN"
+    
+    return {
+        'signal': signal,
+        'confidence': confidence,
+        'prediction_type': prediction_type,
+        'next_candle_prediction': 'UP' if total_score > 0 else 'DOWN',
+        'ai_score': total_score,
+        'ema_9': ema_9,
+        'ema_21': ema_21,
+        'ema_50': ema_50,
+        'macd': macd_line,
+        'rsi_14': rsi_14,
+        'rsi_7': rsi_7,
+        'volume_analysis': 'HIGH' if volume_ratio > 1.5 else 'LOW' if volume_ratio < 0.8 else 'NORMAL',
+        'volume_ratio': volume_ratio,
+        'momentum_3min': momentum_3,
+        'momentum_5min': momentum_5,
+        'support_level': support_level,
+        'resistance_level': resistance_level,
+        'current_candle_pattern': {
+            'body_ratio': body_ratio,
+            'upper_shadow_ratio': upper_shadow_ratio,
+            'lower_shadow_ratio': lower_shadow_ratio,
+            'is_bullish': current_close > current_open
+        },
+        'layer_scores': {
+            'trend': trend_score,
+            'momentum': momentum_score,
+            'volume': volume_score,
+            'rsi': rsi_score,
+            'support_resistance': sr_score,
+            'pattern': pattern_score
+        }
+    }
+
 def calculate_ema_9_21_strategy(candles):
     """Calculate EMA 9/21 crossover strategy with MACD confirmation"""
     if len(candles) < 50:

@@ -44,6 +44,9 @@ market_data = {
     'ETHUSDT': deque(maxlen=200)
 }
 
+# Track startup time for system health
+startup_time = int(time.time() * 1000)
+
 active_connections = []
 
 # Pydantic Models

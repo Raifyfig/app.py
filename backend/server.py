@@ -39,6 +39,8 @@ def get_sp_time():
     utc_now = datetime.now(timezone.utc)
     sp_tz = pytz.timezone('America/Sao_Paulo')
     return utc_now.astimezone(sp_tz)
+
+# Global variables for storing market data
 market_data = {
     'BTCUSDT': deque(maxlen=200),
     'ETHUSDT': deque(maxlen=200)

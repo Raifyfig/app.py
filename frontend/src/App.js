@@ -31,7 +31,8 @@ function App() {
     fetchRecentSignals();
     fetchSignalsWithTracking();
     fetchTradingStats();
-    fetchMarketData(); // Fetch initial data
+    fetchMarketData();
+    fetchSystemHealth(); // Add system health monitoring
     
     // Smart interval with error handling
     const interval = setInterval(() => {
@@ -39,6 +40,7 @@ function App() {
         fetchMarketData();
         fetchSignalsWithTracking();
         fetchTradingStats();
+        fetchSystemHealth();
       } else {
         console.warn('Too many connection errors, pausing automatic updates');
       }

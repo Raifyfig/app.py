@@ -830,9 +830,12 @@ async def get_market_data(symbol: str):
 
 @api_router.delete("/signals/clear")
 async def clear_signals():
-    """Clear all signals from database"""
-    result = await db.trend_signals.delete_many({})
-    return {"message": f"Cleared {result.deleted_count} signals"}
+    """Clear all signals and tracking from database"""
+    signals_result = await db.trend_signals.delete_many({})
+    tracking_result = await db.signal_tracking.delete_many({})
+    return {
+        "message": f"Cleared {signals_result.deleted_count} signals and {tracking_result.deleted_count} tracking records"
+    }
 
 @api_router.post("/signals/{signal_id}/track")
 async def track_signal_result(signal_id: str, result: str):

@@ -762,10 +762,10 @@ async def process_market_data():
                     analysis['confidence'] >= 75 and 
                     analysis['signal'] and 
                     analysis['signal'] in ['STRONG_BUY', 'STRONG_SELL', 'BUY', 'SELL']):  # STRICT VALIDATION
-                    current_time_minutes = int(time.time() // 60)  # Current minute timestamp
+                    current_time_5min = int(time.time() // 300)  # 5-minute intervals (300 seconds)
                     
-                    # Check if we already generated a signal this minute for this symbol
-                    if last_signal_time[symbol] < current_time_minutes:
+                    # Check if we already generated a signal in this 5-minute window
+                    if last_signal_time[symbol] < current_time_5min:
                         signal = TrendSignal(
                             symbol=symbol,
                             signal_type=analysis['signal'],
@@ -780,7 +780,7 @@ async def process_market_data():
                         await db.trend_signals.insert_one(signal_dict)
                         
                         # Update last signal time for this symbol
-                        last_signal_time[symbol] = current_time_minutes
+                        last_signal_time[symbol] = current_time_5min
                         
                         # Broadcast strong signal
                         await manager.broadcast({

@@ -498,7 +498,7 @@ async def generate_simulated_data():
             
             # Analyze the simulated data
             if len(market_data[symbol]) > 50:
-                analysis = calculate_predictive_ai_strategy(list(market_data[symbol]))
+                analysis = calculate_professional_ai_strategy(list(market_data[symbol]))
                 latest_candle = market_data[symbol][-1]
                 
                 # Create market analysis

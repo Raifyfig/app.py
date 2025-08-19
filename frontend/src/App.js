@@ -331,6 +331,16 @@ function App() {
                 <Badge variant={isConnected ? "default" : "destructive"} className="text-xs">
                   {isConnected ? 'Conectado' : 'Desconectado'}
                 </Badge>
+                {systemHealth && (
+                  <Badge 
+                    variant={systemHealth.status === 'HEALTHY' ? "default" : systemHealth.status === 'WARNING' ? "secondary" : "destructive"} 
+                    className="text-xs"
+                  >
+                    {systemHealth.status === 'HEALTHY' ? '🟢 24/7 Ativo' : 
+                     systemHealth.status === 'WARNING' ? '🟡 Atenção' : 
+                     '🔴 Crítico'}
+                  </Badge>
+                )}
                 {connectionErrors > 0 && (
                   <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-400">
                     {connectionErrors} erros
@@ -342,15 +352,26 @@ function App() {
                   </Badge>
                 )}
               </div>
-              <Button 
-                onClick={requestNotificationPermission}
-                variant="outline" 
-                size="sm"
-                className="border-purple-400/30 text-purple-300 hover:bg-purple-600/20"
-              >
-                <Zap className="w-4 h-4 mr-2" />
-                IA Profissional
-              </Button>
+              <div className="flex space-x-2">
+                <Button 
+                  onClick={() => setShowBacktest(!showBacktest)}
+                  variant="outline" 
+                  size="sm"
+                  className="border-green-400/30 text-green-300 hover:bg-green-600/20"
+                >
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Backtesting
+                </Button>
+                <Button 
+                  onClick={requestNotificationPermission}
+                  variant="outline" 
+                  size="sm"
+                  className="border-purple-400/30 text-purple-300 hover:bg-purple-600/20"
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  IA 24/7
+                </Button>
+              </div>
             </div>
           </div>
         </div>

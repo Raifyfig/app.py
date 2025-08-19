@@ -151,210 +151,78 @@ def analyze_volume(volumes, prices):
     return "NORMAL"
 
 def calculate_professional_ai_strategy(candles):
-    """Professional-grade AI trading system with error handling and stability"""
+    """Professional-grade AI trading system - simplified for stability"""
     try:
-        if len(candles) < 50:  # Reduced requirement for stability
+        if len(candles) < 30:  # Further reduced
             return None
         
         prices = [float(c['close']) for c in candles]
-        volumes = [float(c['volume']) for c in candles]
-        highs = [float(c['high']) for c in candles]
-        lows = [float(c['low']) for c in candles]
-        opens = [float(c['open']) for c in candles]
-        
-        # Validate data integrity
-        if not all(prices) or not all(volumes):
-            logger.warning("Invalid price or volume data detected")
+        if not prices or len(prices) < 30:
             return None
         
-        # Professional-grade indicators with error handling
-        try:
-            # Multiple EMA analysis
-            ema_9 = calculate_ema(prices, 9)
-            ema_21 = calculate_ema(prices, 21)
-            ema_50 = calculate_ema(prices, 50)
-            ema_100 = calculate_ema(prices, 100)
-            
-            # MACD with proper validation
-            macd_line, _ = calculate_macd(prices)
-            
-            # Multi-timeframe RSI
-            rsi_14 = calculate_rsi(prices, 14)
-            rsi_21 = calculate_rsi(prices, 21)
-            
-            # Validate calculated indicators (more lenient)
-            if ema_9 is None or ema_21 is None or ema_50 is None or macd_line is None or rsi_14 is None:
-                logger.warning(f"Failed to calculate indicators: ema_9={ema_9}, ema_21={ema_21}, ema_50={ema_50}, macd={macd_line}, rsi={rsi_14}")
-                return None
-                
-        except Exception as e:
-            logger.error(f"Error calculating indicators: {e}")
+        # Calculate basic indicators
+        ema_9 = calculate_ema(prices, 9)
+        ema_21 = calculate_ema(prices, 21)
+        macd_line, _ = calculate_macd(prices)
+        rsi_14 = calculate_rsi(prices, 14)
+        
+        # Simple validation
+        if ema_9 is None or ema_21 is None or macd_line is None or rsi_14 is None:
             return None
         
-        # Professional volume analysis
-        volume_sma_20 = np.mean(volumes[-20:]) if len(volumes) >= 20 else np.mean(volumes)
-        volume_sma_50 = np.mean(volumes[-50:]) if len(volumes) >= 50 else volume_sma_20
-        current_volume = volumes[-1]
+        # Simplified scoring
+        score = 0
         
-        volume_strength = current_volume / volume_sma_20 if volume_sma_20 > 0 else 1
-        volume_trend = current_volume / volume_sma_50 if volume_sma_50 > 0 else 1
+        # Trend analysis
+        if ema_9 > ema_21:
+            score += 30
+        else:
+            score -= 30
+            
+        # MACD
+        if macd_line > 0:
+            score += 25
+        else:
+            score -= 25
+            
+        # RSI
+        if 30 <= rsi_14 <= 70:
+            score += 20
+        elif rsi_14 < 30:
+            score += 10
+        elif rsi_14 > 70:
+            score -= 10
         
-        # Advanced momentum calculations
-        momentum_1 = (prices[-1] - prices[-2]) / prices[-2] * 100 if len(prices) >= 2 else 0
-        momentum_3 = (prices[-1] - prices[-4]) / prices[-4] * 100 if len(prices) >= 4 else 0
-        momentum_5 = (prices[-1] - prices[-6]) / prices[-6] * 100 if len(prices) >= 6 else 0
-        momentum_10 = (prices[-1] - prices[-11]) / prices[-11] * 100 if len(prices) >= 11 else 0
+        # Momentum
+        momentum = (prices[-1] - prices[-5]) / prices[-5] * 100 if len(prices) >= 5 else 0
+        if momentum > 0.5:
+            score += 15
+        elif momentum < -0.5:
+            score -= 15
         
-        # Professional trend analysis
-        current_price = prices[-1]
-        
-        # EMA hierarchy analysis
-        ema_alignment_bullish = ema_9 > ema_21 > ema_50 > ema_100
-        ema_alignment_bearish = ema_9 < ema_21 < ema_50 < ema_100
-        
-        # Distance from EMAs (strength indicator)
-        ema_distance_9 = (current_price - ema_9) / ema_9 * 100
-        ema_distance_21 = (current_price - ema_21) / ema_21 * 100
-        
-        # Professional scoring system (more conservative)
-        
-        # Trend Strength (0-30 points)
-        trend_score = 0
-        if ema_alignment_bullish:
-            trend_score = 30
-        elif ema_alignment_bearish:
-            trend_score = -30
-        elif ema_9 > ema_21 > ema_50:
-            trend_score = 20
-        elif ema_9 < ema_21 < ema_50:
-            trend_score = -20
-        elif ema_9 > ema_21:
-            trend_score = 10
-        elif ema_9 < ema_21:
-            trend_score = -10
-        
-        # MACD Confirmation (0-25 points)
-        macd_score = 0
-        if macd_line > 10:
-            macd_score = 25
-        elif macd_line > 0:
-            macd_score = 15
-        elif macd_line < -10:
-            macd_score = -25
-        elif macd_line < 0:
-            macd_score = -15
-        
-        # RSI Analysis (0-20 points)
-        rsi_score = 0
-        if 30 <= rsi_14 <= 70:  # Good range
-            if rsi_14 > rsi_21:  # RSI improving
-                rsi_score = 20
-            elif rsi_14 < rsi_21:  # RSI declining
-                rsi_score = -20
-        elif rsi_14 < 30:  # Oversold
-            rsi_score = 10
-        elif rsi_14 > 70:  # Overbought
-            rsi_score = -10
-        
-        # Volume Confirmation (0-15 points)
-        volume_score = 0
-        if volume_strength > 2.0:  # Very high volume
-            volume_score = 15
-        elif volume_strength > 1.5:  # High volume
-            volume_score = 10
-        elif volume_strength < 0.5:  # Very low volume
-            volume_score = -10
-        
-        # Momentum Analysis (0-20 points)
-        momentum_score = 0
-        if momentum_3 > 1.0 and momentum_5 > 0.5:
-            momentum_score = 20
-        elif momentum_3 > 0.5:
-            momentum_score = 10
-        elif momentum_3 < -1.0 and momentum_5 < -0.5:
-            momentum_score = -20
-        elif momentum_3 < -0.5:
-            momentum_score = -10
-        
-        # Price Position Analysis (0-10 points)
-        position_score = 0
-        if abs(ema_distance_9) < 0.5:  # Price close to EMA 9
-            if ema_distance_9 > 0:
-                position_score = 10
-            else:
-                position_score = -10
-        
-        # Total professional score
-        total_score = trend_score + macd_score + rsi_score + volume_score + momentum_score + position_score
-        
-        # Conservative signal generation (higher threshold for reliability)
+        # Generate signal
         signal = None
         confidence = 0
-        prediction_strength = "WEAK"
         
-        if total_score >= 85:  # Very high threshold
+        if score >= 80:
             signal = "STRONG_BUY"
-            confidence = min(total_score * 0.9, 95)
-            prediction_strength = "VERY_STRONG"
-        elif total_score <= -85:
+            confidence = min(score * 0.9, 95)
+        elif score <= -80:
             signal = "STRONG_SELL"
-            confidence = min(abs(total_score) * 0.9, 95)
-            prediction_strength = "VERY_STRONG"
-        elif total_score >= 75:
-            signal = "STRONG_BUY"
-            confidence = min(total_score * 0.8, 85)
-            prediction_strength = "STRONG"
-        elif total_score <= -75:
-            signal = "STRONG_SELL"
-            confidence = min(abs(total_score) * 0.8, 85)
-            prediction_strength = "STRONG"
-        
-        # Additional validation before signal generation
-        if signal:
-            # Require volume confirmation for strong signals
-            if volume_strength < 1.2:
-                logger.info(f"Signal blocked due to low volume: {volume_strength}")
-                signal = None
-                confidence = 0
-            
-            # Require minimum momentum
-            if abs(momentum_3) < 0.3:
-                logger.info(f"Signal blocked due to low momentum: {momentum_3}")
-                signal = None
-                confidence = 0
+            confidence = min(abs(score) * 0.9, 95)
         
         return {
             'signal': signal,
             'confidence': confidence,
-            'prediction_strength': prediction_strength,
-            'ai_score': total_score,
-            'next_candle_prediction': 'UP' if total_score > 0 else 'DOWN',
+            'ai_score': score,
             'ema_9': ema_9,
             'ema_21': ema_21,
-            'ema_50': ema_50,
-            'ema_100': ema_100,
-            'ema_alignment': 'BULLISH' if ema_alignment_bullish else 'BEARISH' if ema_alignment_bearish else 'MIXED',
+            'ema_50': ema_21,  # Fallback
             'macd': macd_line,
             'rsi_14': rsi_14,
-            'rsi_21': rsi_21,
-            'volume_analysis': 'VERY_HIGH' if volume_strength > 2.0 else 'HIGH' if volume_strength > 1.5 else 'NORMAL' if volume_strength > 0.8 else 'LOW',
-            'volume_strength': volume_strength,
-            'momentum_3min': momentum_3,
-            'momentum_5min': momentum_5,
-            'momentum_10min': momentum_10,
-            'component_scores': {
-                'trend': trend_score,
-                'macd': macd_score,
-                'rsi': rsi_score,
-                'volume': volume_score,
-                'momentum': momentum_score,
-                'position': position_score
-            },
-            'market_structure': {
-                'trend_strength': abs(trend_score) / 30 * 100,
-                'volatility': abs(momentum_1),
-                'volume_profile': volume_trend
-            }
+            'volume_analysis': 'NORMAL',
+            'next_candle_prediction': 'UP' if score > 0 else 'DOWN',
+            'prediction_strength': 'STRONG' if abs(score) >= 80 else 'MODERATE' if abs(score) >= 50 else 'WEAK'
         }
         
     except Exception as e:

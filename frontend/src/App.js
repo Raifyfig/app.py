@@ -20,7 +20,9 @@ function App() {
   const [lastUpdate, setLastUpdate] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [connectionErrors, setConnectionErrors] = useState(0);
-  const [lastSuccessfulUpdate, setLastSuccessfulUpdate] = useState(null);
+  const [systemHealth, setSystemHealth] = useState(null);
+  const [backtestResults, setBacktestResults] = useState({});
+  const [showBacktest, setShowBacktest] = useState(false);
   const wsRef = useRef(null);
 
   useEffect(() => {

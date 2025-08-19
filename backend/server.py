@@ -151,78 +151,185 @@ def analyze_volume(volumes, prices):
     return "NORMAL"
 
 def calculate_professional_ai_strategy(candles):
-    """Professional-grade AI trading system - simplified for stability"""
+    """Professional-grade AI trading system - Enhanced for 24/7 operation"""
     try:
-        if len(candles) < 30:  # Further reduced
+        if len(candles) < 30:
             return None
         
         prices = [float(c['close']) for c in candles]
+        volumes = [float(c['volume']) for c in candles]
+        
         if not prices or len(prices) < 30:
             return None
         
-        # Calculate basic indicators
+        # Calculate enhanced indicators
         ema_9 = calculate_ema(prices, 9)
         ema_21 = calculate_ema(prices, 21)
+        ema_50 = calculate_ema(prices, 50) if len(prices) >= 50 else ema_21
         macd_line, _ = calculate_macd(prices)
         rsi_14 = calculate_rsi(prices, 14)
+        rsi_7 = calculate_rsi(prices, 7) if len(prices) >= 14 else rsi_14
+        
+        # Volume analysis
+        volume_ma = np.mean(volumes[-20:]) if len(volumes) >= 20 else np.mean(volumes)
+        volume_strength = volumes[-1] / volume_ma if volume_ma > 0 else 1
         
         # Simple validation
         if ema_9 is None or ema_21 is None or macd_line is None or rsi_14 is None:
             return None
         
-        # Simplified scoring
+        # Enhanced scoring system (more sensitive for 24/7 operation)
         score = 0
         
-        # Trend analysis
-        if ema_9 > ema_21:
-            score += 30
-        else:
-            score -= 30
+        # 1. Trend Analysis (40 points max)
+        trend_strength = 0
+        if ema_9 > ema_21 > ema_50:
+            trend_strength = 40  # Strong uptrend
+        elif ema_9 < ema_21 < ema_50:
+            trend_strength = -40  # Strong downtrend
+        elif ema_9 > ema_21:
+            trend_strength = 25  # Moderate uptrend
+        elif ema_9 < ema_21:
+            trend_strength = -25  # Moderate downtrend
+        score += trend_strength
             
-        # MACD
-        if macd_line > 0:
-            score += 25
-        else:
-            score -= 25
+        # 2. MACD Analysis (30 points max)
+        macd_strength = 0
+        if macd_line > 20:
+            macd_strength = 30
+        elif macd_line > 5:
+            macd_strength = 20
+        elif macd_line > 0:
+            macd_strength = 10
+        elif macd_line < -20:
+            macd_strength = -30
+        elif macd_line < -5:
+            macd_strength = -20
+        elif macd_line < 0:
+            macd_strength = -10
+        score += macd_strength
             
-        # RSI
-        if 30 <= rsi_14 <= 70:
-            score += 20
-        elif rsi_14 < 30:
-            score += 10
-        elif rsi_14 > 70:
-            score -= 10
+        # 3. RSI Analysis (20 points max)
+        rsi_strength = 0
+        if 20 <= rsi_14 <= 35:  # Oversold recovery
+            rsi_strength = 20
+        elif 35 <= rsi_14 <= 45:  # Bullish zone
+            rsi_strength = 15
+        elif 55 <= rsi_14 <= 65:  # Bearish zone
+            rsi_strength = -15
+        elif 65 <= rsi_14 <= 80:  # Overbought decline
+            rsi_strength = -20
         
-        # Momentum
-        momentum = (prices[-1] - prices[-5]) / prices[-5] * 100 if len(prices) >= 5 else 0
-        if momentum > 0.5:
-            score += 15
-        elif momentum < -0.5:
-            score -= 15
+        # RSI divergence bonus
+        if rsi_7 > rsi_14 and rsi_14 < 50:
+            rsi_strength += 10
+        elif rsi_7 < rsi_14 and rsi_14 > 50:
+            rsi_strength -= 10
+            
+        score += rsi_strength
         
-        # Generate signal
+        # 4. Volume Confirmation (15 points max)
+        volume_score = 0
+        if volume_strength > 2.0:
+            volume_score = 15
+        elif volume_strength > 1.5:
+            volume_score = 10
+        elif volume_strength > 1.2:
+            volume_score = 5
+        elif volume_strength < 0.7:
+            volume_score = -5
+        score += volume_score
+        
+        # 5. Momentum Analysis (25 points max)
+        momentum_1 = (prices[-1] - prices[-2]) / prices[-2] * 100 if len(prices) >= 2 else 0
+        momentum_3 = (prices[-1] - prices[-4]) / prices[-4] * 100 if len(prices) >= 4 else 0
+        momentum_5 = (prices[-1] - prices[-6]) / prices[-6] * 100 if len(prices) >= 6 else 0
+        
+        momentum_score = 0
+        if momentum_3 > 1.0:
+            momentum_score = 25
+        elif momentum_3 > 0.5:
+            momentum_score = 15
+        elif momentum_3 > 0.2:
+            momentum_score = 10
+        elif momentum_3 < -1.0:
+            momentum_score = -25
+        elif momentum_3 < -0.5:
+            momentum_score = -15
+        elif momentum_3 < -0.2:
+            momentum_score = -10
+        
+        # Consistency bonus
+        if momentum_1 > 0 and momentum_3 > 0 and momentum_5 > 0:
+            momentum_score += 10
+        elif momentum_1 < 0 and momentum_3 < 0 and momentum_5 < 0:
+            momentum_score -= 10
+            
+        score += momentum_score
+        
+        # 6. Support/Resistance Analysis (10 points max)
+        recent_highs = max(prices[-10:]) if len(prices) >= 10 else prices[-1]
+        recent_lows = min(prices[-10:]) if len(prices) >= 10 else prices[-1]
+        current_price = prices[-1]
+        
+        sr_score = 0
+        price_range = recent_highs - recent_lows
+        if price_range > 0:
+            position = (current_price - recent_lows) / price_range
+            if position < 0.2:  # Near support
+                sr_score = 10
+            elif position > 0.8:  # Near resistance
+                sr_score = -10
+        score += sr_score
+        
+        # Generate signals with lower thresholds for 24/7 operation
         signal = None
         confidence = 0
+        signal_strength = "ANALYZING"
         
-        if score >= 80:
+        if score >= 60:  # Reduced from 80
             signal = "STRONG_BUY"
-            confidence = min(score * 0.9, 95)
-        elif score <= -80:
+            confidence = min(score * 0.8, 95)
+            signal_strength = "VERY_STRONG" if score >= 80 else "STRONG"
+        elif score <= -60:  # Reduced from -80
             signal = "STRONG_SELL"
-            confidence = min(abs(score) * 0.9, 95)
+            confidence = min(abs(score) * 0.8, 95)
+            signal_strength = "VERY_STRONG" if score <= -80 else "STRONG"
+        elif score >= 40:  # New moderate signals
+            signal = "BUY"
+            confidence = min(score * 0.6, 75)
+            signal_strength = "MODERATE"
+        elif score <= -40:  # New moderate signals
+            signal = "SELL"
+            confidence = min(abs(score) * 0.6, 75)
+            signal_strength = "MODERATE"
         
         return {
             'signal': signal,
             'confidence': confidence,
+            'signal_strength': signal_strength,
             'ai_score': score,
             'ema_9': ema_9,
             'ema_21': ema_21,
-            'ema_50': ema_21,  # Fallback
+            'ema_50': ema_50,
             'macd': macd_line,
             'rsi_14': rsi_14,
-            'volume_analysis': 'NORMAL',
+            'rsi_7': rsi_7,
+            'volume_analysis': 'VERY_HIGH' if volume_strength > 2.0 else 'HIGH' if volume_strength > 1.5 else 'NORMAL' if volume_strength > 0.8 else 'LOW',
+            'volume_strength': volume_strength,
+            'momentum_1min': momentum_1,
+            'momentum_3min': momentum_3,
+            'momentum_5min': momentum_5,
             'next_candle_prediction': 'UP' if score > 0 else 'DOWN',
-            'prediction_strength': 'STRONG' if abs(score) >= 80 else 'MODERATE' if abs(score) >= 50 else 'WEAK'
+            'market_condition': 'BULLISH' if score > 20 else 'BEARISH' if score < -20 else 'NEUTRAL',
+            'component_scores': {
+                'trend': trend_strength,
+                'macd': macd_strength,
+                'rsi': rsi_strength,
+                'volume': volume_score,
+                'momentum': momentum_score,
+                'support_resistance': sr_score
+            }
         }
         
     except Exception as e:

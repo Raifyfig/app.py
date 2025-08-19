@@ -342,6 +342,43 @@ function App() {
                   </Badge>
                 )}
 
+                {connectionErrors > 0 && (
+                  <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-400">
+                    {connectionErrors} erros
+                  </Badge>
+                )}
+                {isLoading && (
+                  <Badge variant="outline" className="text-xs border-blue-400 text-blue-400">
+                    Carregando...
+                  </Badge>
+                )}
+              </div>
+              <div className="flex space-x-2">
+                <Button 
+                  onClick={() => setShowBacktest(!showBacktest)}
+                  variant="outline" 
+                  size="sm"
+                  className="border-green-400/30 text-green-300 hover:bg-green-600/20"
+                >
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Backtesting
+                </Button>
+                <Button 
+                  onClick={requestNotificationPermission}
+                  variant="outline" 
+                  size="sm"
+                  className="border-purple-400/30 text-purple-300 hover:bg-purple-600/20"
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  IA 24/7
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-6 py-8">
         {/* System Health Dashboard - 24/7 */}
         {systemHealth && (
           <Card className="bg-black/40 backdrop-blur-lg border-white/10 text-white mb-6">
@@ -481,44 +518,6 @@ function App() {
             </CardContent>
           </Card>
         )}
-
-                {connectionErrors > 0 && (
-                  <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-400">
-                    {connectionErrors} erros
-                  </Badge>
-                )}
-                {isLoading && (
-                  <Badge variant="outline" className="text-xs border-blue-400 text-blue-400">
-                    Carregando...
-                  </Badge>
-                )}
-              </div>
-              <div className="flex space-x-2">
-                <Button 
-                  onClick={() => setShowBacktest(!showBacktest)}
-                  variant="outline" 
-                  size="sm"
-                  className="border-green-400/30 text-green-300 hover:bg-green-600/20"
-                >
-                  <BarChart3 className="w-4 h-4 mr-2" />
-                  Backtesting
-                </Button>
-                <Button 
-                  onClick={requestNotificationPermission}
-                  variant="outline" 
-                  size="sm"
-                  className="border-purple-400/30 text-purple-300 hover:bg-purple-600/20"
-                >
-                  <Zap className="w-4 h-4 mr-2" />
-                  IA 24/7
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="container mx-auto px-6 py-8">
         {/* Market Overview - Clean Layout */}
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           {['BTCUSDT', 'ETHUSDT'].map(symbol => {

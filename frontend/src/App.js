@@ -97,7 +97,7 @@ function App() {
             current_price: data.current_price,
             trend_signal: data.analysis.signal,
             confidence: data.analysis.confidence,
-            rsi: data.analysis.rsi,
+            rsi: data.analysis.rsi_14,
             macd: data.analysis.macd,
             ema_9: data.analysis.ema_9,
             ema_21: data.analysis.ema_21,

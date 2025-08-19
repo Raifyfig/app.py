@@ -764,13 +764,16 @@ async def process_market_data():
                 if analysis and analysis['confidence'] >= 70 and analysis['signal']:
                     signal = TrendSignal(
                         symbol=symbol,
-                        timestamp=get_sp_time(),
                         signal_type=analysis['signal'],
                         confidence=analysis['confidence'],
                         price=latest_candle['close'],
                         indicators=analysis
                     )
-                    await db.trend_signals.insert_one(signal.dict())
+                    
+                    # Prepare for MongoDB with correct timezone
+                    signal_dict = signal.dict()
+                    signal_dict = prepare_signal_for_db(signal_dict)
+                    await db.trend_signals.insert_one(signal_dict)
                     
                     # Broadcast strong signal
                     await manager.broadcast({

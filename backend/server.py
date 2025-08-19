@@ -753,6 +753,10 @@ async def process_market_data():
     
     for symbol in symbols:
         try:
+            # Only process if analysis is running
+            if not analysis_running:
+                continue
+                
             if len(market_data[symbol]) > 20:  # Reduce requirement
                 analysis = calculate_professional_ai_strategy(list(market_data[symbol]))
                 latest_candle = market_data[symbol][-1]

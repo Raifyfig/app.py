@@ -198,7 +198,45 @@ function App() {
     }
   };
 
-  const trackSignal = async (signalId, result) => {
+  const fetchSystemHealth = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/system-health`, {
+        timeout: 10000,
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      setSystemHealth(data);
+    } catch (error) {
+      console.error('Failed to fetch system health:', error);
+    }
+  };
+
+  const runBacktest = async (symbol, days = 30) => {
+    try {
+      setIsLoading(true);
+      const response = await fetch(`${BACKEND_URL}/api/backtest/${symbol}?days=${days}`, {
+        timeout: 30000, // Longer timeout for backtesting
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      setBacktestResults(prev => ({
+        ...prev,
+        [symbol]: data
+      }));
+    } catch (error) {
+      console.error('Failed to run backtest:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
     try {
       const response = await fetch(`${BACKEND_URL}/api/signals/${signalId}/track?result=${result}`, {
         method: 'POST'

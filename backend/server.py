@@ -46,6 +46,12 @@ market_data = {
     'ETHUSDT': deque(maxlen=200)
 }
 
+# Track last signal time per symbol (prevent duplicates)
+last_signal_time = {
+    'BTCUSDT': 0,
+    'ETHUSDT': 0
+}
+
 # Track startup time for system health
 startup_time = int(time.time() * 1000)
 

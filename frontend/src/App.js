@@ -88,10 +88,20 @@ function App() {
   };
 
   const fetchMarketData = async () => {
+    if (isLoading) return; // Prevent concurrent requests
+    
+    setIsLoading(true);
     try {
       const symbols = ['BTCUSDT', 'ETHUSDT'];
       for (const symbol of symbols) {
-        const response = await fetch(`${BACKEND_URL}/api/market-data/${symbol}`);
+        const response = await fetch(`${BACKEND_URL}/api/market-data/${symbol}`, {
+          timeout: 10000, // 10 second timeout
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        
         const data = await response.json();
         
         if (!data.error && data.analysis) {
@@ -113,10 +123,15 @@ function App() {
             [symbol]: marketAnalysis
           }));
           setLastUpdate(new Date());
+          setLastSuccessfulUpdate(new Date());
+          setConnectionErrors(0); // Reset error count on success
         }
       }
     } catch (error) {
       console.error('Failed to fetch market data:', error);
+      setConnectionErrors(prev => prev + 1);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -132,21 +147,39 @@ function App() {
 
   const fetchSignalsWithTracking = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/signals-with-tracking`);
+      const response = await fetch(`${BACKEND_URL}/api/signals-with-tracking`, {
+        timeout: 10000,
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
       const data = await response.json();
       setSignalsWithTracking(data);
+      setConnectionErrors(0);
     } catch (error) {
       console.error('Failed to fetch signals with tracking:', error);
+      setConnectionErrors(prev => prev + 1);
     }
   };
 
   const fetchTradingStats = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/trading-stats`);
+      const response = await fetch(`${BACKEND_URL}/api/trading-stats`, {
+        timeout: 10000,
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
       const data = await response.json();
       setTradingStats(data);
+      setConnectionErrors(0);
     } catch (error) {
       console.error('Failed to fetch trading stats:', error);
+      setConnectionErrors(prev => prev + 1);
     }
   };
 
